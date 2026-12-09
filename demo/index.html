@@ -67,6 +67,14 @@ h2,h3{font-family:"Chakra Petch",sans-serif}
 .strat b{font-weight:700}.strat i{font-style:normal;font:700 14px "Chakra Petch";color:var(--brass)}
 .strat small{grid-column:1/-1;font-size:13px;color:var(--dim)}
 .usedl{font-size:13px;color:var(--dim)}
+.helps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.helps span{font-size:13px;color:var(--dim)}
+.helps button{padding:7px 12px;border-radius:99px;background:rgba(194,154,82,.16);color:var(--brass);font-weight:600;font-size:14px;min-height:36px}
+.helps button.on{background:var(--brass);color:#16110A}
+.refs{display:flex;flex-direction:column;gap:6px}
+.refs input{font:16px "Source Sans 3";padding:10px 12px;border-radius:8px;border:1px solid #3A4662;background:var(--deep);color:var(--bone);width:100%}
+.ri{background:rgba(0,0,0,.22);border-radius:8px;padding:8px 10px;font-size:14px}
+.ri b{display:block}.ri small{color:var(--dim)}
 .cov{background:rgba(0,0,0,.22);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .cov .q{font-size:15px}
 .cov .q small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
@@ -134,7 +142,7 @@ h2,h3{font-family:"Chakra Petch",sans-serif}
   <div><h3>Wer beginnt?</h3>
     <p class="small">Würfelt jeder einen W6 und tippt den Gewinner an. Er hat in jeder Runde den ersten Zug.</p>
     <div class="opt" id="first" style="margin-top:10px"><button data-first="red"><b style="color:#E07A82">Rot</b><span>beginnt</span></button><button data-first="teal"><b style="color:#5CC7BF">Türkis</b><span>beginnt</span></button></div></div>
-  <button class="go" id="start" disabled>Schlacht beginnen</button>
+  <button class="go" id="start" disabled>Weiter zur Vorbereitung</button>
 </div></div>
 <div id="over" role="dialog" aria-label="Spielende"><div class="in" id="overin"></div></div>
 
@@ -159,28 +167,33 @@ const ST={
 };
 const S={pts:1000,first:null,round:1,turn:null,ti:0,phase:'command',step:0,
  side:{teal:{name:'Türkis',cp:0,vp:0,obj:0,used:{},brave:false,moved:0,shot:0},red:{name:'Rot',cp:0,vp:0,obj:0,used:{},brave:false,moved:0,shot:0}},
- flash:{},log:'Bereit.',rot:!matchMedia('(max-width:820px)').matches,drawer:{},fight:null,cov:null};
+ flash:{},log:'Bereit.',rot:!matchMedia('(max-width:820px)').matches,drawer:{},fight:null,cov:null,help:{},refo:{},q:{}};
 
 /* ---------- Schritte je Phase: who 'act' | 'opp' | 'both' ---------- */
 function steps(){const P=S.phase,R=S.round;
+ if(P==='pre')return[
+  {who:'both',title:'Schlachtfeld',body:()=>`<p>Eure Mission legt Spielfeldgröße, Gelände, Missionsziele und Aufstellungszonen fest. Stellt das Gelände so auf, wie sie es vorgibt, sonst einigt euch.</p><div class="tbl"><span><b>Offen</b> – Krater, Stacheldraht, Trümmer: kaum Schutz</span><b></b><span><b>Leicht</b> – Barrikaden, niedrige Mauern: kann Deckung geben</span><b></b><span><b>Dicht</b> – Ruinen, Gebäude, Wälder: blockiert Sicht und große Modelle</span><b></b></div><p class="ref">Tipp: Zu wenig dichtes Gelände bevorzugt Armeen, die viel schießen. Lasst großen Modellen genug Platz.</p>`,help:['objective','terrain'],ref:'13.01–13.05, 14.01'},
+  {who:'both',title:'Armeen festlegen',body:()=>`<ul><li><b>Anführer anschließen:</b> Einheiten mit Leader oder Support an eine erlaubte Leibwache hängen (je höchstens einer). Danach gilt das als eine Einheit.</li><li><b>Transporter:</b> Einheiten dürfen schon eingestiegen beginnen.</li><li><b>Reserven:</b> höchstens die Hälfte eurer Punkte, also bis <b>${S.pts/2} Punkte</b>, inklusive transportierter Einheiten. AIRCRAFT müssen in die Reserve.</li></ul>`,ref:'19, 18.01, 20.01, 23'},
+  {who:'both',title:'Aufstellen',body:()=>`<p>Stellt eure Einheiten in euren Aufstellungszonen auf, wie die Mission es vorgibt.</p><ul><li><b>Infiltrators</b> dürfen überall stehen, mehr als 8" von der gegnerischen Zone und allen Gegnern.</li><li>Merkt euch, wie viele Modelle jede Einheit jetzt hat: Das ist ihre Startstärke für „halbe Stärke“.</li></ul>`,ref:'24.20, Appendix'},
+  {who:'both',title:'Vor dem ersten Zug',body:()=>`<ul><li><b>Scouts X":</b> Einheit aus der Reserve in der eigenen Zone aufstellen oder bis X" bewegen; danach mehr als 8" von allen Gegnern. Danach darf sie nicht in einen Transporter einsteigen.</li><li>Andere Fähigkeiten „vor der Schlacht“ jetzt nutzen.</li></ul><p><b>${S.side[S.first].name}</b> hat in jeder Runde den ersten Zug.</p>`,ref:'24.31–24.32'}];
  if(P==='command')return[
-  {who:'act',title:'Battle-shock-Tests',body:()=>`<p>Beide Spieler haben gerade <b>1 Kommandopunkt</b> bekommen.</p><p>Teste jetzt jede deiner Einheiten, die <b>schon geschockt</b> ist oder <b>auf bzw. unter halber Stärke</b> steht: 2W6 würfeln, mindestens den Ld-Wert schaffen.</p><ul><li>Bestanden: Die Einheit ist (wieder) normal.</li><li>Nicht bestanden: OC wird „–“, keine Stratagems auf sie, keine Actions.</li></ul>`,strat:['brave','reroll'],ref:'08.03, 01.07'},
+  {who:'act',title:'Battle-shock-Tests',body:()=>`<p>Beide Spieler haben gerade <b>1 Kommandopunkt</b> bekommen.</p><p>Teste jetzt jede deiner Einheiten, die <b>schon geschockt</b> ist oder <b>auf bzw. unter halber Stärke</b> steht: 2W6 würfeln, mindestens den Ld-Wert schaffen.</p><ul><li>Bestanden: Die Einheit ist (wieder) normal.</li><li>Nicht bestanden: OC wird „–“, keine Stratagems auf sie, keine Actions.</li></ul>`,strat:['brave','reroll'],help:['halfstr'],ref:'08.03, 01.07'},
   {who:'act',title:'Kommandofähigkeiten',body:()=>`<p>Nutze jetzt Fähigkeiten deiner Einheiten, die „in der Kommandophase“ wirken. Prüft danach, ob eure Mission am Ende der Kommandophase etwas wertet.</p>`,ref:'08.04, 08.05'}];
  if(P==='movement')return[
-  {who:'act',title:'Einheiten bewegen',body:s=>`<p>Wähle jede deiner Einheiten <b>einmal</b>:</p><ul><li><b>Normal:</b> bis zum M-Wert.</li><li><b>Vorstoß (Advance):</b> M + W6. Danach kein Angriff, nur Sturmwaffen.</li><li><b>Zurückweichen:</b> nur aus dem Nahkampf. Danach kein Schießen, kein Angriff.</li><li><b>Stehen bleiben.</b></li></ul>${R>=2?'<p class="note">Reserven dürfen jetzt ankommen: ≤ 6" vom Spielfeldrand, mehr als 8" von Gegnern'+(R<3?', nicht in der gegnerischen Aufstellungszone':'')+'.</p>':''}<p class="ref">Nach jeder Bewegung: jedes Modell ≤ 2" zu einem und ≤ 9" zu allen Modellen seiner Einheit.</p><div class="cnt">Einheiten bewegt: <b>${S.side[s].moved}</b><button class="btn" data-x="moved">+1 Einheit fertig</button></div>`,strat:['reroll'],ref:'09, 03.03, 20.04'},
+  {who:'act',title:'Einheiten bewegen',body:s=>`<p>Wähle jede deiner Einheiten <b>einmal</b>:</p><ul><li><b>Normal:</b> bis zum M-Wert.</li><li><b>Vorstoß (Advance):</b> M + W6. Danach kein Angriff, nur Sturmwaffen.</li><li><b>Zurückweichen:</b> nur aus dem Nahkampf. Danach kein Schießen, kein Angriff.</li><li><b>Stehen bleiben.</b></li></ul>${R>=2?'<p class="note">Reserven dürfen jetzt ankommen: ≤ 6" vom Spielfeldrand, mehr als 8" von Gegnern'+(R<3?', nicht in der gegnerischen Aufstellungszone':'')+'.'+(R===3?' <b>Letzte Chance:</b> Was am Ende dieser Runde noch in der Reserve ist, gilt als zerstört.':'')+'</p>':''}<p class="ref">Nach jeder Bewegung: jedes Modell ≤ 2" zu einem und ≤ 9" zu allen Modellen seiner Einheit.</p><div class="cnt">Einheiten bewegt: <b>${S.side[s].moved}</b><button class="btn" data-x="moved">+1 Einheit fertig</button></div>`,strat:['reroll'],help:['fallback','terrain','disembark','reserve'],ref:'09, 03.03, 18, 20.04'},
   {who:'opp',title:'Willst du reagieren?',ask:true,opts:R>=2?['overwatch','ingress']:['overwatch'],body:()=>`<p>Der Gegner hat seine Bewegungsphase beendet. Du darfst jetzt mit Feuerschutz auf eine seiner Einheiten schießen${R>=2?' oder eine Einheit aus der Reserve holen':''}.</p>`}];
  if(P==='shooting')return[
   {who:'opp',title:'Rauchwand legen?',ask:true,opts:['smoke'],body:()=>`<p>Gleich schießt der Gegner. Hast du eine Einheit mit dem Keyword SMOKE, kann sie jetzt Deckung schaffen.</p>`},
-  {who:'act',title:'Einheiten schießen',body:s=>`<p>Wähle eine Einheit, dann Ziele. Ziele müssen <b>sichtbar</b>, <b>in Reichweite</b> und <b>nicht im Nahkampf</b> sein.</p><div class="seq"><span>Treffen</span><span>Verwunden</span><span>Retten</span><span>Schaden</span></div><ul><li><b>Treffen:</b> ≥ BS. Eine 1 verfehlt immer, eine 6 ist kritisch.</li><li><b>Deckung</b> beim Ziel: BS 1 schlechter.</li><li><b>Verwunden:</b> siehe Tabelle. Eine 6 ist kritisch.</li><li><b>Retten:</b> Wurf + AP ≥ Sv oder ≥ unverwundbarer Rettungswurf. Eine 1 scheitert immer.</li></ul><div class="tbl"><span>Stärke mindestens doppelter Widerstand</span><b>2+</b><span>Stärke größer</span><b>3+</b><span>gleich</span><b>4+</b><span>Stärke kleiner</span><b>5+</b><span>Stärke höchstens halber Widerstand</span><b>6+</b></div>${coverHtml()}<div class="cnt">Einheiten fertig: <b>${S.side[s].shot}</b><button class="btn" data-x="shot">+1 Einheit fertig</button></div>`,strat:['expl','reroll'],ref:'10, 04, 05, 13.08'}];
+  {who:'act',title:'Einheiten schießen',body:s=>`<p>Wähle eine Einheit, dann Ziele. Ziele müssen <b>sichtbar</b>, <b>in Reichweite</b> und <b>nicht im Nahkampf</b> sein.</p><div class="seq"><span>Treffen</span><span>Verwunden</span><span>Retten</span><span>Schaden</span></div><ul><li><b>Treffen:</b> ≥ BS. Eine 1 verfehlt immer, eine 6 ist kritisch.</li><li><b>Deckung</b> beim Ziel: BS 1 schlechter.</li><li><b>Verwunden:</b> siehe Tabelle. Eine 6 ist kritisch.</li><li><b>Retten:</b> Wurf + AP ≥ Sv oder ≥ unverwundbarer Rettungswurf. Eine 1 scheitert immer.</li></ul><div class="tbl"><span>Stärke mindestens doppelter Widerstand</span><b>2+</b><span>Stärke größer</span><b>3+</b><span>gleich</span><b>4+</b><span>Stärke kleiner</span><b>5+</b><span>Stärke höchstens halber Widerstand</span><b>6+</b></div>${coverHtml()}<div class="cnt">Einheiten fertig: <b>${S.side[s].shot}</b><button class="btn" data-x="shot">+1 Einheit fertig</button></div>`,strat:['expl','reroll'],help:['shoottype','sight','alloc'],ref:'10, 04, 05, 13.08'}];
  if(P==='charge')return[
-  {who:'act',title:'Angriffe',body:()=>`<p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p><ul><li>Ziele ansagen, dann <b>2W6</b> würfeln: so viele Zoll darf sie laufen.</li><li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li><li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li></ul>`,strat:['reroll','crush'],ref:'11, 15.06'},
+  {who:'act',title:'Angriffe',body:()=>`<p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p><ul><li>Ziele ansagen, dann <b>2W6</b> würfeln: so viele Zoll darf sie laufen.</li><li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li><li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li><li>Gerade aus der Reserve angekommene Einheiten dürfen angreifen. AIRCRAFT greifen nicht an; nur Einheiten mit FLY dürfen AIRCRAFT angreifen.</li></ul>`,strat:['reroll','crush'],help:['terrain'],ref:'11, 15.06'},
   {who:'opp',title:'Gegenangriff?',ask:true,opts:['heroic'],body:()=>`<p>Die Angriffsphase des Gegners ist vorbei. Steht eine deiner Einheiten ≤ 12" von einem Gegner und ist nicht im Nahkampf, darf sie jetzt selbst angreifen.</p>`}];
  if(P==='fight')return[
   {who:'both',title:'Heranrücken',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit im Nahkampf oder die angegriffen hat, darf bis zu <b>3"</b> näher an den nächsten Gegner (Pile-in). Modelle in Basekontakt bleiben stehen.</p>`,ref:'12.02–12.03'},
   {who:'both',title:'Zuschlagen',fight:true,ref:'12.04'},
   {who:'both',title:'Konsolidieren',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit, die kämpfen durfte, rückt bis zu <b>3"</b> nach:</p><ul><li>noch im Nahkampf: näher an den nächsten Gegner,</li><li>sonst Gegner ≤ 3": in den Nahkampf mit ihm (er darf zurückschlagen, falls er noch nicht gekämpft hat),</li><li>sonst Missionsziel ≤ 3": in dessen Reichweite.</li></ul>`,ref:'12.07–12.08'}];
  return[
-  {who:'act',title:'Zug abschließen',body:()=>`<ul><li><b>Kohärenz prüfen:</b> Einheiten, deren Modelle zu weit auseinander stehen, verlieren Modelle, bis es wieder passt.</li><li><b>Mission werten:</b> Ziele und Siegpunkte links eintragen.</li></ul>`,ref:'07.02, 03.03'}];
+  {who:'act',title:'Zug abschließen',body:()=>`<ul><li><b>Kohärenz prüfen:</b> Einheiten, deren Modelle zu weit auseinander stehen, verlieren Modelle, bis es wieder passt. Diese gelten als zerstört, lösen aber keine „wenn zerstört“-Regeln aus.</li><li><b>Actions:</b> Laufende Actions werden abgeschlossen, wenn die Mission es so vorgibt.</li><li><b>AIRCRAFT von ${S.side[other(S.turn)].name}</b> auf dem Spielfeld kehren jetzt in die Reserve zurück.</li><li><b>Mission werten:</b> Ziele und Siegpunkte links eintragen.</li></ul>${S.round===3&&S.ti===1?'<p class="note"><b>Ende von Runde 3:</b> Alle Einheiten, die noch in der Reserve sind, gelten jetzt als zerstört. Ausnahmen: Einheiten in Transportern, die schon angekommen sind, und Einheiten, die erst während des Spiels in die Reserve zurückversetzt wurden.</p>':''}`,help:['objective'],ref:'07.02, 03.03, 16, 20.04, 23'}];
 }
 const cur=()=>steps()[S.step];
 const stepSides=st=>st.who==='act'?[S.turn]:st.who==='opp'?[other(S.turn)]:[S.turn,other(S.turn)];
@@ -194,15 +207,16 @@ function canUse(side,k){const sd=S.side[side],s=ST[k];
  if(s.who==='opp'&&side===S.turn)return 'nur im Zug des Gegners';
  return '';}
 const usableOpts=st=>st.opts.filter(k=>!canUse(other(S.turn),k));
-function enterPhase(p){S.phase=p;S.step=0;S.flash={};
+function enterPhase(p){S.phase=p;S.step=0;S.flash={};S.help={};
  for(const k of['teal','red'])S.side[k].used={};
  if(p==='command'){S.side.teal.cp++;S.side.red.cp++;S.side[S.turn].moved=0;S.side[S.turn].shot=0;S.log='Beide Spieler erhalten 1 CP.'}
  if(p==='shooting')S.cov=null;
  if(p==='fight')S.fight={picker:S.turn,stage:'ff',ffDone:{},done:{},counter:null};
  skipEmpty();}
 function skipEmpty(){const st=cur();if(st&&st.ask&&!usableOpts(st).length){S.step++;if(S.step>=steps().length)nextPhase();else skipEmpty()}}
-function nextStep(){S.flash={};S.step++;if(S.step>=steps().length)nextPhase();else skipEmpty();render()}
+function nextStep(){S.flash={};S.help={};S.step++;if(S.step>=steps().length)nextPhase();else skipEmpty();render()}
 function nextPhase(){const i=PH.indexOf(S.phase);
+ if(S.phase==='pre'){enterPhase('command');return}
  if(S.phase!=='end'){enterPhase(PH[i+1]);return}
  if(S.ti===0){S.ti=1;S.turn=other(S.first);enterPhase('command');return}
  if(S.round>=5){gameOver();return}
@@ -213,6 +227,138 @@ function useStrat(side,k,extra){const sd=S.side[side],c=ST[k].cp+(extra||0);
 function gameOver(){const a=S.side.teal,b=S.side.red;
  const w=a.vp===b.vp?'Unentschieden':(a.vp>b.vp?'Türkis gewinnt':'Rot gewinnt');
  $('#overin').innerHTML=`<h1>${w}</h1><p>Nach 5 Runden: Türkis ${a.vp} Siegpunkte, Rot ${b.vp} Siegpunkte.</p><button class="go" id="again">Neues Spiel</button>`;$('#over').style.display='block';}
+
+/* ---------- Entscheidungshilfen (Fragen führen zu einer Antwort) ---------- */
+const HT={
+ halfstr:{t:'Ist meine Einheit auf halber Stärke?',ref:'08.03, Appendix',n:{
+  s:{q:'Wie viele Modelle hatte die Einheit zu Beginn der Schlacht?',o:[['Eins','one'],['Mehrere','many']]},
+  one:{r:'Halbe Stärke heißt: verbleibende Lebenspunkte höchstens halb so viele wie der W-Wert. Beispiel: W 6 → ab 3 oder weniger LP. Bei ungeradem W ist die Einheit nie genau halb, aber darunter schon.'},
+  many:{r:'Halbe Stärke heißt: höchstens halb so viele Modelle wie zu Beginn. Beispiel: 10 Boyz → ab 5 oder weniger. Angeschlossene Anführer zählen mit. Startstärke ist die Modellzahl zu Beginn der 1. Runde.'}}},
+ fallback:{t:'Zurückweichen – wie genau?',ref:'09.07, 06.03',foot:'Danach gilt bis Zugende: kein Schießen, kein Angriff, keine Action.',n:{
+  s:{q:'Ist die Einheit geschockt (battle-shocked)?',o:[['Ja','de'],['Nein','ch']]},
+  ch:{q:'Welche Variante wählst du?',o:[['Geordneter Rückzug (Ordered Retreat)','or'],['Verzweifelte Flucht (Desperate Escape)','de']]},
+  or:{r:'Geordneter Rückzug: Die Einheit bewegt sich bis zu ihrem M-Wert, nicht durch Gegner hindurch, und muss danach außerhalb von 2" zu allen Gegnern stehen.'},
+  de:{r:'Verzweifelte Flucht: Vorher für jedes Modell ein Hazard-Wurf (W6, bei 1–2 eine tödliche Wunde; 3, wenn die Einheit nur aus MONSTER/VEHICLE besteht). Die Modelle dürfen durch Gegner hindurch, müssen aber außerhalb von 2" enden. War die Einheit nicht geschockt, macht sie danach einen Battle-shock-Test.'}}},
+ terrain:{t:'Wie kommt meine Einheit durchs Gelände?',ref:'13.06, 17.01, 21.03, 24.35',foot:'Klettern kostet Bewegung: Strecke nach oben und unten zählt mit, das Modell bleibt dabei innerhalb ½" am Gelände.',n:{
+  s:{q:'Welches Gelände?',o:[['Offen oder leicht (Krater, Barrikaden, niedrige Mauern)','el'],['Dicht (Ruinen, Gebäude, Wälder, Container)','dt']]},
+  el:{r:'Alle Modelle dürfen horizontal und vertikal hindurch. Leichtes Gelände kann Deckung geben, bremst aber nicht.'},
+  dt:{q:'Welche Art Modell?',o:[['INFANTRY, BEASTS oder SWARM','inf'],['MOBILE (z. B. Bikes)','mob'],['Mit FLY, und es fliegt in dieser Bewegung','fly'],['Anderes (Fahrzeuge, Monster …)','veh']]},
+  inf:{r:'Darf horizontal und vertikal durch dichtes Gelände. Darf auch auf oberen Etagen stehen bleiben, wenn es sicher steht und die Base nicht übersteht. Kein Teil des Modells darf am Ende durch geschlossene Wände bis 3" Höhe ragen – auch nicht durch Türen oder Fenster.'},
+  mob:{r:'Darf horizontal durch dichtes Gelände hindurch. Auf Flächen oberhalb des Bodens darf es nicht stehen bleiben.'},
+  fly:{r:'Fliegen: Die Maximaldistanz ist 2" kürzer (außer mit Hover), dafür zählt die Höhe nicht, und die Einheit bewegt sich durch alle Modelle und alles Gelände. Oben stehen bleiben ist mit FLY erlaubt, wenn das Modell sicher steht.'},
+  veh:{r:'Durch Abschnitte bis 2" Höhe darf es horizontal hindurch. Höhere Abschnitte muss es hoch- und wieder runterklettern (nicht durch Decken und Böden). Oben stehen bleiben dürfen davon nur MONSTER. Bei normaler Bewegung und Vorstoß dürfen MONSTER und VEHICLE durch Modelle hindurch, aber nicht durch andere MONSTER/VEHICLE. SUPER-HEAVY WALKER zusätzlich durch Gelände bis 4" Höhe.'}}},
+ disembark:{t:'Aussteigen aus dem Transporter',ref:'18.02–18.05',foot:'Einsteigen: nach normaler Bewegung, Vorstoß oder Zurückweichen, wenn jedes Modell ≤ 3" vom Transporter ist, die Einheit nicht diesen Zug aufgestellt wurde und Platz ist. Eingestiegene Einheiten sind nicht auf dem Spielfeld.',n:{
+  s:{q:'Warum steigt die Einheit aus?',o:[['Der Transporter wurde zerstört','em'],['Freiwillig in meiner Bewegungsphase','mv']]},
+  em:{r:'Notausstieg: vor dem Entfernen des Transporters jedes Modell innerhalb 6" und so nah wie möglich aufstellen, Hazard-Wurf pro Modell. Wer nicht hinpasst, ist zerstört. Danach ist die Einheit geschockt und darf diesen Zug nicht angreifen.'},
+  mv:{q:'Ist die Einheit in dieser Phase erst eingestiegen, oder hat der Transporter in dieser Phase einen Vorstoß gemacht oder ist zurückgewichen?',o:[['Ja','no'],['Nein','m2']]},
+  no:{r:'Dann darf sie in dieser Phase nicht aussteigen.'},
+  m2:{q:'Was hat der Transporter in dieser Phase gemacht?',o:[['Normal bewegt oder gerade aus der Reserve angekommen','rap'],['Noch nicht bewegt oder bleibt stehen','tac'],['Nichts davon passt, oder die Einheit findet keinen Platz','com']]},
+  rap:{r:'Schneller Ausstieg (Rapid): jedes Modell vollständig innerhalb 3" vom Transporter. Kam der Transporter aus der Reserve, gelten dieselben Abstandsregeln wie für ihn. Diesen Zug kein Angriff.'},
+  tac:{r:'Taktischer Ausstieg (Tactical): jedes Modell vollständig innerhalb 3" vom Transporter, danach bewegt sich die Einheit sofort normal oder mit Vorstoß.'},
+  com:{r:'Kampfausstieg (Combat): innerhalb 6", Hazard-Wurf pro Modell. Die Modelle dürfen in den Nahkampf mit Gegnern gestellt werden, mit denen der Transporter im Nahkampf ist. Danach ist die Einheit geschockt und darf diesen Zug nicht angreifen.'}}},
+ reserve:{t:'Ankunft aus der Reserve',ref:'20.03–20.04, 23, 24.09',foot:'Frühestens in Runde 2. Wer am Ende von Runde 3 noch in der Reserve ist, gilt als zerstört.',n:{
+  s:{q:'Wie kommt die Einheit an?',o:[['Normal (Strategic Reserves)','sr'],['Mit Deep Strike','ds'],['Es ist ein AIRCRAFT','ac']]},
+  sr:{r:'Vollständig innerhalb 6" von einem Spielfeldrand, mehr als 8" von allen Gegnern. Vor Runde 3 nicht in der gegnerischen Aufstellungszone. Bis zur nächsten Angriffsphase keine weitere Bewegung – angreifen darf sie trotzdem.'},
+  ds:{r:'Überall auf dem Spielfeld, mehr als 8" von allen Gegnern – auch in der gegnerischen Aufstellungszone. Gilt nur, wenn jedes Modell Deep Strike hat.'},
+  ac:{r:'AIRCRAFT bewegen sich nur durch Ankunft aus der Reserve und kehren am Ende des gegnerischen Zugs in die Reserve zurück. Sie greifen nicht an und kämpfen nur gegen Einheiten mit FLY. Andere Modelle dürfen durch sie hindurch.'}}},
+ shoottype:{t:'Welche Art zu schießen?',ref:'10.04–10.07, 17.03, 24.07',n:{
+  s:{q:'Ist die Einheit in diesem Zug zurückgewichen?',o:[['Ja','fb'],['Nein','e']]},
+  fb:{r:'Dann darf sie in diesem Zug nicht schießen.'},
+  e:{q:'Steckt die Einheit im Nahkampf?',o:[['Ja','eng'],['Nein','adv']]},
+  eng:{q:'Ist es ein MONSTER oder VEHICLE?',o:[['Ja','mv'],['Nein','cq']]},
+  mv:{r:'Nahdistanz-Schießen: erlaubt, auch auf Gegner im Nahkampf mit ihr. Alle Fernkampfattacken -1 auf Treffer, außer [CLOSE-QUARTERS]-Waffen (Pistolen) gegen eine Einheit, mit der sie im Nahkampf steckt. [BLAST] nie gegen Einheiten im Nahkampf.'},
+  cq:{r:'Nahdistanz-Schießen: nur mit [CLOSE-QUARTERS]-Waffen (Pistolen) und nur auf Gegner, mit denen sie im Nahkampf steckt. Ohne solche Waffen schießt sie nicht. Nach einem Vorstoß gar nicht.'},
+  adv:{q:'Hat die Einheit in diesem Zug einen Vorstoß gemacht?',o:[['Ja','as'],['Nein','in']]},
+  as:{r:'Sturm-Schießen: nur Waffen mit [ASSAULT].'},
+  in:{q:'Willst du mit einer [INDIRECT FIRE]-Waffe ein Ziel beschießen, das du nicht sehen kannst?',o:[['Ja','ind'],['Nein','nor']]},
+  ind:{r:'Indirektes Feuer: Das Ziel hat immer Deckung, keine Wiederholungswürfe für Treffer, nur eine 6 trifft. Stand die Einheit diesen Zug still und sieht eine eigene Einheit das Ziel, trifft schon eine 4+. Die übrigen Waffen der Einheit schießen normal.'},
+  nor:{r:'Normales Schießen: alle Fernkampfwaffen, jede darf ein eigenes Ziel haben (sichtbar, in Reichweite, nicht im Nahkampf). Modelle mit [CLOSE-QUARTERS]-Waffen nehmen entweder diese oder ihre anderen Fernkampfwaffen. [HEAVY]: +1 auf Treffer, wenn kein Modell mehr als 3" bewegt wurde. [RAPID FIRE X]: in halber Reichweite X Attacken mehr. Feuerdeck eines Transporters: bis zu X Insassen leihen ihm je eine Waffe.'}}},
+ sight:{t:'Kann ich das Ziel sehen?',ref:'06.01, 13.09–13.11, 24.24',foot:'Modelle der eigenen und der Zieleinheit blockieren die Sicht nicht. Eine Einheit ist sichtbar, wenn mindestens ein Modell sichtbar ist.',n:{
+  s:{q:'Ist das Ziel ein Lone Operative ohne angeschlossenen Anführer?',o:[['Ja','lo'],['Nein','h']]},
+  lo:{q:'Ist der Schütze höchstens 12" entfernt?',o:[['Ja','h'],['Nein','nlo']]},
+  nlo:{r:'Nicht sichtbar. Auch mit [INDIRECT FIRE] erst ab 12" oder näher beschießbar.'},
+  h:{q:'Ist das Ziel versteckt? Jedes Modell ist INFANTRY/BEASTS/SWARM, steht in einer Geländefläche mit dichtem Gelände, und die Einheit hat diesen und letzten Zug nicht geschossen.',o:[['Ja','h2'],['Nein','ob']]},
+  h2:{q:'Ist der Schütze höchstens 15" entfernt?',o:[['Ja','ob'],['Nein','hid']]},
+  hid:{r:'Versteckte Modelle sieht nur, wer höchstens 15" entfernt ist. Dein Schütze sieht sie nicht – höchstens [INDIRECT FIRE] kann sie treffen.'},
+  ob:{q:'Liegt eine Geländefläche mit leichtem oder dichtem Gelände dazwischen, in der weder Schütze noch Ziel steht, und kreuzt jede mögliche Sichtlinie diese Fläche?',o:[['Ja','obs'],['Nein','so']]},
+  obs:{r:'Verdeckt: Die Modelle sehen sich nicht.'},
+  so:{q:'Kannst du eine gerade, 1 mm dünne Linie von irgendeinem Teil des Schützen zu irgendeinem Teil eines Zielmodells ziehen? Durch Fenster und Türen von dichtem Gelände zählt sie nur oberhalb 3" Höhe.',o:[['Ja','vis'],['Nein','nvis']]},
+  vis:{r:'Sichtbar. Ist nicht jeder zugewandte Teil zu sehen, ist das Modell nur teilweise sichtbar – prüft dann die Deckung.'},
+  nvis:{r:'Nicht sichtbar.'}}},
+ alloc:{t:'Wer verliert die Lebenspunkte?',ref:'05.03–05.04, 06.02, 24.10, 24.12, 24.28',n:{
+  s:{q:'Welche Art Schaden?',o:[['Normale Attacken mit Rettungswurf','n'],['Tödliche Wunden (Mortal Wounds)','mw']]},
+  n:{r:'Der Verteidiger bildet Gruppen: jedes CHARACTER-Modell eine eigene, die übrigen nach gleichen W-, Sv- und Inv-Werten. Eine Gruppe mit bereits verwundetem Modell kommt zuerst, Charaktere immer zuletzt – außer der Angreifer nutzt [PRECISION] und sieht den Charakter. Rettungswürfe vom niedrigsten zum höchsten abarbeiten. Schaden geht zuerst an bereits verwundete Modelle; überzähliger Schaden einer Attacke verfällt.'},
+  mw:{r:'Jede tödliche Wunde kostet 1 LP ohne Rettungswurf. Reihenfolge: verwundetes Nicht-Charakter-Modell, sonst irgendein Nicht-Charakter, dann verwundeter Charakter, dann Charakter. Bei gemischtem Schaden erst den normalen abwickeln. Ausnahme [DEVASTATING WOUNDS]: höchstens ein Modell pro kritischer Verwundung. Feel No Pain X+: pro verlorenem LP W6, bei X+ nicht verloren.'}}},
+ objective:{t:'Wer hält das Missionsziel?',ref:'14.01–14.03',foot:'Am Ende jeder Phase und jedes Zugs zählt jeder Spieler die OC seiner Modelle in Reichweite. Höhere Summe kontrolliert, bei Gleichstand niemand. Geschockte Einheiten haben OC „–“. Ein gesichertes Ziel bleibt deins, bis der Gegner am Ende einer Phase mehr OC hat.',n:{
+  s:{q:'Liegt der Zielpunkt in einer Geländefläche?',o:[['Ja','t'],['Nein, Marker auf freier Fläche','m']]},
+  t:{r:'Dann ist die ganze Geländefläche das Missionsziel. In Reichweite ist jedes Modell, das in dieser Fläche steht.'},
+  m:{r:'Flacher 40-mm-Marker. In Reichweite ist jedes Modell innerhalb 3" horizontal und 5" vertikal. Man darf darüber laufen und darauf stehen.'}}}
+};
+const HELPN={halfstr:'Halbe Stärke?',fallback:'Zurückweichen',terrain:'Gelände',disembark:'Transporter',reserve:'Reserven',shoottype:'Schussart',sight:'Sichtlinie',alloc:'Schaden verteilen',objective:'Missionsziele'};
+
+/* ---------- Regelverzeichnis ---------- */
+const REF=[
+ ['Anti-X Y+','24.03','Gegen Einheiten mit Keyword X ist ein unmodifizierter Wundwurf von Y+ eine kritische Verwundung.'],
+ ['Assault','24.04','Darf nach einem Vorstoß schießen (Sturm-Schießen).'],
+ ['Blast','24.05','+1 Attacke (bzw. +X) pro volle 5 Modelle der Zieleinheit. Nie gegen Einheiten im Nahkampf.'],
+ ['Cleave X','24.06','Nahkampf: Gehen alle Attacken der Waffe auf ein Ziel, +X Attacken pro volle 5 Modelle des Ziels.'],
+ ['Close-quarters / Pistol','24.07, 24.27','Erlaubt Nahdistanz-Schießen. Bei anderen Schussarten nimmt ein Modell (außer MONSTER/VEHICLE) entweder diese oder seine anderen Fernkampfwaffen.'],
+ ['Devastating Wounds','24.10','Kritische Verwundung: keine Rettung, stattdessen tödliche Wunden in Höhe des Schadens – höchstens ein Modell pro kritischer Verwundung.'],
+ ['Extra Attacks','24.11','Wird zusätzlich zu einer anderen Nahkampfwaffe eingesetzt.'],
+ ['Hazardous','24.15','Nach dem Schießen bzw. Kämpfen ein Hazard-Wurf pro Waffe.'],
+ ['Heavy','24.16','+1 auf Treffer, wenn die Einheit nicht im Nahkampf ist, nicht diesen Zug aufgestellt wurde und kein Modell mehr als 3" bewegt hat.'],
+ ['Ignores Cover','24.18','Das Ziel bekommt keine Deckung.'],
+ ['Indirect Fire','24.19','Darf nicht sichtbare Ziele beschießen (siehe Hilfe „Schussart“).'],
+ ['Lance','24.21','+1 auf Wundwurf, wenn die Einheit diesen Zug angegriffen hat.'],
+ ['Lethal Hits','24.23','Ein kritischer Treffer darf automatisch verwunden (dann kein Wundwurf).'],
+ ['Melta X','24.25','In halber Reichweite +X Schaden.'],
+ ['One Shot','24.26','Nur einmal pro Schlacht.'],
+ ['Precision','24.28','Ist ein Charakter der Zieleinheit sichtbar, darf der Angreifer zuerst dessen Gruppe treffen.'],
+ ['Psychic (Waffe)','24.29','Modifikatoren auf BS/WS und Treffer dürfen ignoriert werden.'],
+ ['Rapid Fire X','24.30','In halber Reichweite X Attacken mehr pro Modell.'],
+ ['Sustained Hits X','24.36','Kritischer Treffer: X zusätzliche Treffer.'],
+ ['Torrent','24.37','Trifft automatisch.'],
+ ['Twin-linked','24.38','Der Wundwurf darf wiederholt werden.'],
+ ['Deadly Demise X','24.08','Stirbt das Modell: W6, bei einer 6 erleidet jede Einheit innerhalb 6" X tödliche Wunden.'],
+ ['Deep Strike','24.09','Ankunft aus der Reserve überall, mehr als 8" von allen Gegnern.'],
+ ['Feel No Pain X+','24.12','Pro verlorenem LP W6, bei X+ wird er nicht verloren.'],
+ ['Fights First','24.13','Kämpft in der Nahkampfphase vor allen anderen. Wer angegriffen hat, hat es bis Zugende.'],
+ ['Firing Deck X','24.14','Schießt der Transporter, leihen ihm bis zu X Insassen je eine Fernkampfwaffe; deren Einheiten schießen diesen Zug nicht mehr.'],
+ ['Hover','24.17','Kein Abzug von 2" beim Fliegen.'],
+ ['Infiltrators','24.20','Beim Aufstellen überall, mehr als 8" von der gegnerischen Aufstellungszone und allen Gegnern.'],
+ ['Leader / Support','19, 24.22, 24.34','Vor der Schlacht an eine erlaubte Leibwache anschließen (je höchstens 1 Leader und 1 Support). Danach gilt alles als eine Einheit; Attacken nutzen die höchste T der Leibwache.'],
+ ['Lone Operative','24.24','Ohne angeschlossenen Anführer nur für Gegner innerhalb 12" sichtbar.'],
+ ['Scouts X"','24.31–24.32','Vor der Schlacht: aus der Reserve in der eigenen Zone aufstellen oder bis X" bewegen; danach mehr als 8" von allen Gegnern. Danach kein Einsteigen.'],
+ ['Stealth','24.33','Gegen Fernkampf immer Deckung.'],
+ ['Super-heavy Walker','24.35','Bewegt sich durch Modelle (außer TITANIC) und Gelände bis 4" Höhe.'],
+ ['Tödliche Wunden','06.02','Je 1 LP ohne Rettungswurf; Reihenfolge siehe Hilfe „Schaden verteilen“.'],
+ ['Hazard-Wurf','06.03','W6 pro Wurf, 1–2 misslingt: 1 tödliche Wunde, 3 wenn die Einheit nur aus MONSTER/VEHICLE besteht.'],
+ ['Battle-shock','01.07, 08.03','2W6 ≥ Ld bestanden. Geschockt: OC „–“, keine Stratagems, keine Actions; Zurückweichen nur als verzweifelte Flucht.'],
+ ['Kohärenz','03.03','Jedes Modell ≤ 2" zu einem und ≤ 9" zu allen Modellen der Einheit, jeweils 5" vertikal.'],
+ ['Nahkampfreichweite','03.04','2" horizontal und 5" vertikal.'],
+ ['Plunging Fire','22.05','BS 1 besser, wenn der Schütze auf mindestens 3" hohem Gelände steht oder TOWERING ist und das Ziel ≤ 12" entfernt ist.'],
+ ['Overrun Fight','12.06','Eine kampfberechtigte Einheit, die nicht (mehr) im Nahkampf ist, rückt erst noch einmal bis 3" heran und schlägt dann zu.'],
+ ['Actions','16','Kommen aus Missionen. Nicht starten, wenn geschockt, im Nahkampf, nach Vorstoß oder Zurückweichen, mit OC 0 oder nach dem Schießen in dieser Phase. Danach bis Zugende kein Schießen und kein Angriff.'],
+ ['Aircraft','23','Nur Ankunft aus der Reserve, zurück in die Reserve am Ende des gegnerischen Zugs. Greifen nicht an; nur FLY-Einheiten greifen sie an.'],
+ ['Surge Move','21.02','Von Regeln ausgelöst: auf die nächste Gegnereinheit zu, möglichst in den Nahkampf. Nicht geschockt, nicht im Nahkampf, diese Phase noch nicht bewegt.'],
+ ['Aura','22.01','Wirkt im angegebenen Umkreis; dieselbe Aura nur einmal pro Einheit.'],
+ ['Frame','17.02','Modelle ohne Base: vom Modell selbst messen, um die Mittelachse drehen.'],
+ ['Zurückgeholte Modelle','Appendix','Höchstens bis zur Startstärke, mit vollen LP, in Kohärenz.']
+];
+
+function helpHtml(side,ids){const H=S.help[side];
+ let h=`<div class="helps"><span>Hilfen:</span>${ids.map(id=>`<button data-h="${id}" class="${H&&H.id===id?'on':''}">${HELPN[id]}</button>`).join('')}</div>`;
+ if(!H||!ids.includes(H.id))return h;
+ const T=HT[H.id];h+=`<div class="cov"><h3 style="font-size:16px;color:var(--brass)">${T.t}</h3>`;
+ H.path.forEach((nid,i)=>{const nd=T.n[nid];if(nd.q&&i<H.path.length-1){const nx=H.path[i+1],o=nd.o.find(x=>x[1]===nx);h+=`<p class="done">${nd.q} <b>${o?o[0]:''}</b></p>`}});
+ const last=T.n[H.path[H.path.length-1]];
+ if(last.q)h+=`<div class="q">${last.q}</div><div class="acts">${last.o.map(([l,to])=>`<button class="btn pc" data-ho="${to}">${l}</button>`).join('')}</div>`;
+ else h+=`<div class="verdict"><span>${last.r}</span></div>`;
+ if(T.foot)h+=`<p class="ref">${T.foot}</p>`;
+ h+=`<div class="acts">${H.path.length>1?'<button class="btn" data-hb="1">Zurück</button>':''}${last.r?'<button class="btn" data-hr="1">Nochmal von vorn</button>':''}<button class="btn" data-hc="1">Schließen</button></div><span class="ref">Regeln ${T.ref}</span></div>`;
+ return h;}
+function refHtml(side){const q=(S.q[side]||'').toLowerCase();
+ return `<div class="refs"><input type="search" data-q="1" placeholder="Regel suchen, z. B. Blast oder Transporter" value="${(S.q[side]||'').replace(/"/g,'&quot;')}" aria-label="Regeln durchsuchen">${REF.map(([t,r,x])=>`<div class="ri" data-t="${(t+' '+x).toLowerCase().replace(/"/g,'')}" ${q&&!(t+' '+x).toLowerCase().includes(q)?'hidden':''}><b>${t}</b>${x} <small>(${r})</small></div>`).join('')}</div>`;}
 
 /* ---------- Deckungshilfe (13.08, 13.09, 22.05, 24.18, 24.33) ---------- */
 const CQ=[
@@ -260,11 +406,12 @@ function fightAct(side,k){const F=S.fight,o=other(side);
 /* ---------- Darstellung ---------- */
 function stratBtn(side,k,cls){const r=canUse(side,k),s=ST[k];return `<button class="btn ${cls||''}" data-s="${k}" ${r?'disabled':''}>${s.n} · ${s.cp} CP<small>${r||s.t}</small></button>`}
 function renderHalf(side){const sd=S.side[side],act=side===S.turn,st=cur(),mine=st&&stepSides(st).includes(side);
- let L=`<div class="col"><div class="plate"><h2>${sd.name}<span class="tag ${act?'on':''}">${act?'am Zug':'Gegner am Zug'}</span></h2>
+ let L=`<div class="col"><div class="plate"><h2>${sd.name}<span class="tag ${act&&S.phase!=='pre'?'on':''}">${S.phase==='pre'?'Vorbereitung':act?'am Zug':'Gegner am Zug'}</span></h2>
  <div class="res"><div><b>${sd.cp}</b><span>Kommandopunkte</span><span class="st"><button data-v="cp" data-d="-1" aria-label="CP weniger">−</button><button data-v="cp" data-d="1" aria-label="CP mehr">+</button></span></div>
  <div><b>${sd.obj}</b><span>Ziele gehalten</span><span class="st"><button data-v="obj" data-d="-1" aria-label="weniger Ziele">−</button><button data-v="obj" data-d="1" aria-label="mehr Ziele">+</button></span></div>
  <div><b>${sd.vp}</b><span>Siegpunkte</span><span class="st"><button data-v="vp" data-d="-1" aria-label="weniger Siegpunkte">−</button><button data-v="vp" data-d="1" aria-label="mehr Siegpunkte">+</button></span></div></div>
- <button class="btn" data-dr="1">${S.drawer[side]?'Stratagems ausblenden':'Alle Stratagems ansehen'}</button>
+ <div class="acts"><button class="btn" data-dr="1">${S.drawer[side]?'Stratagems ausblenden':'Stratagems'}</button><button class="btn" data-rf="1">${S.refo[side]?'Verzeichnis ausblenden':'Regeln nachschlagen'}</button></div>
+ ${S.refo[side]?refHtml(side):''}
  ${S.drawer[side]?`<div class="strat">${Object.keys(ST).map(k=>{const r=canUse(side,k);return `<button data-s="${k}" ${r?'disabled':''}><b>${ST[k].n}</b><i>${ST[k].cp} CP</i><small>${r?r+' · ':''}${ST[k].t} (${ST[k].ref})</small></button>`}).join('')}</div>`:''}
  ${Object.keys(sd.used).length?`<p class="usedl">Diese Phase genutzt: ${Object.keys(sd.used).map(k=>ST[k].n).join(', ')}</p>`:''}
  </div></div>`;
@@ -274,8 +421,8 @@ function renderHalf(side){const sd=S.side[side],act=side===S.turn,st=cur(),mine=
    R+=`<div class="seq">${steps().map((x,i)=>`<span class="${i===S.step?'on':i<S.step?'ok':''}">${i<S.step?'✓ ':''}${x.ask?'Reaktion':x.title}</span>`).join('')}</div>`;
    if(st.ask){const opts=usableOpts(st);
      R+=`<div class="card ask"><h3>${sd.name}, ${st.title.charAt(0).toLowerCase()+st.title.slice(1)}</h3>${st.body(side)}<div class="acts">${opts.map(k=>stratBtn(side,k,'pc')+(k==='heroic'&&sd.cp>=2?`<button class="btn pc" data-s="heroic" data-plus="1">Heroic Intervention „Into the Fray“ · 2 CP<small>Angriffswurf höchstens 6, dafür jedes Ziel ≤ 6" wählbar</small></button>`:'')).join('')}</div><button class="btn pri" data-n="1">Nein, weiter</button><p class="ref">Regeln ${opts.map(k=>ST[k].ref).join(', ')}</p></div>`;}
-   else if(st.fight)R+=`<div class="card"><h3>Zuschlagen</h3>${fightHtml(side)}<span class="ref">Regel 12.04</span></div>`;
-   else R+=`<div class="card"><h3>${st.title}</h3>${st.body(side)}${st.strat&&act?`<div class="acts">${st.strat.map(k=>stratBtn(side,k)).join('')}</div>`:''}<span class="ref">Regeln ${st.ref}</span></div>`;
+   else if(st.fight)R+=`<div class="card"><h3>Zuschlagen</h3>${fightHtml(side)}<p class="ref">Steckt eine kampfberechtigte Einheit nicht (mehr) im Nahkampf – etwa weil ihr Gegner schon tot ist –, macht sie einen Overrun Fight: erst noch einmal bis 3" heranrücken, dann zuschlagen. Dadurch neu verwickelte Gegner dürfen in dieser Phase ebenfalls kämpfen. Wer nur Einheiten hat, die mehr als 5" von allen Gegnern entfernt sind, darf passen.</p>${helpHtml(side,['alloc'])}<span class="ref">Regeln 12.04–12.06</span></div>`;
+   else R+=`<div class="card"><h3>${st.title}</h3>${st.body(side)}${st.strat&&act?`<div class="acts">${st.strat.map(k=>stratBtn(side,k)).join('')}</div>`:''}${st.help&&(act||st.who==='both')?helpHtml(side,st.help):''}<span class="ref">Regeln ${st.ref}</span></div>`;
  }else if(st){const w=stepSides(st)[0];
    let t=st.ask?S.side[w].name+' überlegt, ob er reagiert.':S.side[S.turn].name+' ist dran: '+st.title+'.';
    if(!act&&S.phase==='movement')t+='<br><br>Wenn der Gegner fertig ist, fragt die App dich, ob du mit Feuerschutz schießen willst.';
@@ -295,9 +442,11 @@ function render(){if(!S.turn)return;
  const busy=st&&(st.ask||st.fight&&(S.fight.counter||!fightOver()));
  let nx=st&&st.ask?'Warte auf '+S.side[other(S.turn)].name:busy?'Nahkampf läuft':'Weiter';
  if(!busy&&S.step===steps().length-1)nx=S.phase==='end'?(S.ti===0?'Zug an '+S.side[other(S.turn)].name:S.round>=5?'Spiel auswerten':'Runde '+(S.round+1)+' beginnen'):'Weiter: '+PHN[PH[i+1]];
- $('#rail').innerHTML=`<div class="round">Runde<b>${S.round} / 5</b></div>
+ const pre=S.phase==='pre';
+ if(pre&&!busy)nx=S.step===steps().length-1?'Schlacht beginnen':'Weiter';
+ $('#rail').innerHTML=`<div class="round">${pre?'Vorbereitung<b>Schritt '+(S.step+1)+'/4</b>':`Runde<b>${S.round} / 5</b>`}</div>
  <div class="phases">${PH.map((p,k)=>`<div class="ph ${k<i?'past':k===i?'now':''}" ${k===i?'aria-current="step"':''}>${PHN[p]}</div>`).join('')}</div>
- <div class="who" style="color:var(--${S.turn})">${S.side[S.turn].name} am Zug<span>${S.log}</span></div>
+ <div class="who" style="color:var(--${pre?'brass':S.turn})">${pre?'Beide Spieler':S.side[S.turn].name+' am Zug'}<span>${S.log}</span></div>
  <button class="tool" id="rotbtn" title="Obere Hälfte drehen" aria-label="Obere Hälfte drehen">⟲</button>
  <button class="next" id="next" ${busy?'disabled':''}>${nx}</button>`;
  renderHalf('red');renderHalf('teal');}
@@ -307,12 +456,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input[dat
  const h=b.closest('.half'),side=h?(h.id==='h-red'?'red':'teal'):null;
  if(b.dataset.pts){S.pts=+b.dataset.pts;document.querySelectorAll('#pts button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.first){S.first=b.dataset.first;document.querySelectorAll('#first button').forEach(x=>x.classList.toggle('on',x===b));$('#start').disabled=false;return}
- if(b.id==='start'){S.turn=S.first;enterPhase('command');$('#setup').style.display='none';render();return}
+ if(b.id==='start'){S.turn=S.first;enterPhase('pre');$('#setup').style.display='none';render();return}
  if(b.id==='again'){location.reload();return}
  if(b.id==='next'){nextStep();return}
  if(b.id==='rotbtn'){S.rot=!S.rot;render();return}
  if(!side)return;
  if(b.dataset.v){const sd=S.side[side];sd[b.dataset.v]=Math.max(0,sd[b.dataset.v]+(+b.dataset.d));render();return}
+ if(b.dataset.h){S.help[side]=S.help[side]&&S.help[side].id===b.dataset.h?null:{id:b.dataset.h,path:['s']};render();return}
+ if(b.dataset.ho){S.help[side].path.push(b.dataset.ho);render();return}
+ if(b.dataset.hb){S.help[side].path.pop();render();return}
+ if(b.dataset.hr){S.help[side].path=['s'];render();return}
+ if(b.dataset.hc){S.help[side]=null;render();return}
+ if(b.dataset.rf){S.refo[side]=!S.refo[side];render();return}
  if(b.dataset.dr){S.drawer[side]=!S.drawer[side];render();return}
  if(b.dataset.cv){const k=b.dataset.cv;
    if(k==='open'||k==='reset')S.cov={bs:S.cov&&S.cov.bs||3};else if(k==='close')S.cov=null;else if(k==='pl')S.cov.pl=b.checked;else if(k==='bs')S.cov.bs=+b.dataset.val;else S.cov[k]=b.dataset.val==='1';
@@ -323,7 +478,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input[dat
  if(b.dataset.n){nextStep();return}
  if(b.dataset.f){fightAct(side,b.dataset.f);return}
 });
-addEventListener('resize',()=>render());
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset.q)return;const h=t.closest('.half'),side=h.id==='h-red'?'red':'teal',q=t.value.toLowerCase();S.q[side]=t.value;
+ h.querySelectorAll('.ri').forEach(r=>r.hidden=!!q&&!r.dataset.t.includes(q))});
+addEventListener('resize',()=>{if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.q)return;render()});
 }
 </script>
 </body>
