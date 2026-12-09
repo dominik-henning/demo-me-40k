@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzept 1 – Feldhandbuch · W40K Demo Giver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --olive:#2F3527;      /* Tarnfläche, Hintergrund */
+    --olive-2:#454D39;
+    --paper:#DAD5BF;      /* Handbuchseite */
+    --ink:#20231B;        /* Schrift auf Papier */
+    --signal:#E8C547;     /* Markierung, aktiver Schritt */
+    --red:#9E2B25;        /* Gegner / Warnung */
+    --blue:#2C4E6B;       /* eigener Spieler */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--olive);color:var(--paper);font:400 16px/1.5 "IBM Plex Sans Condensed",sans-serif;
+    background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 14px);}
+  .intro{max-width:68ch;padding:48px 32px 8px;margin:0 auto}
+  .intro h1{font:400 clamp(40px,6vw,72px)/1 "Saira Stencil One",sans-serif;letter-spacing:.02em;color:var(--signal)}
+  .intro p{margin-top:16px;font-size:18px;color:#CFCAB2}
+  .intro dl{margin-top:20px;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:15px}
+  .intro dt{color:var(--signal);font-weight:600}
+  .screens{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;padding:40px 24px 72px}
+  figure{display:flex;flex-direction:column;align-items:center;gap:14px}
+  figcaption{font-size:14px;color:#BDB89F;max-width:300px;text-align:center}
+  .phone{width:320px;height:660px;border-radius:38px;background:#11140E;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+  .scr{height:100%;border-radius:28px;overflow:hidden;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;position:relative}
+  /* Kopfzeile wie Registerlasche eines Handbuchs */
+  .tab{display:flex;align-items:flex-end;gap:10px;padding:18px 18px 0;background:var(--olive-2);color:var(--paper)}
+  .tab .ch{font:400 34px/1 "Saira Stencil One";color:var(--signal)}
+  .tab .tt{font-weight:600;font-size:15px;padding-bottom:4px;line-height:1.2}
+  .tab .tt small{display:block;font-weight:400;font-size:12px;opacity:.75}
+  .prog{display:flex;gap:3px;padding:10px 18px;background:var(--olive-2)}
+  .prog i{flex:1;height:5px;background:#6B735C;border-radius:1px}
+  .prog i.on{background:var(--signal)}
+  .body{flex:1;overflow:hidden;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+  .say{font-size:15.5px;line-height:1.45}
+  .say b{font-weight:700}
+  .order{border:2px solid var(--ink);padding:10px 12px;position:relative}
+  .order h3{font:400 18px/1.1 "Saira Stencil One";margin-bottom:6px}
+  .order ol{padding-left:18px;font-size:14px}
+  .order ol li{margin:3px 0}
+  .stamp{position:absolute;top:-11px;right:10px;background:var(--paper);padding:0 6px;font-size:11px;font-weight:700;color:var(--red);border:1.5px solid var(--red);transform:rotate(3deg)}
+  .ref{font-size:12px;color:#5D5F51}
+  .ask{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+  .btn{display:block;width:100%;text-align:left;font:600 15px/1.2 "IBM Plex Sans Condensed";padding:13px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+  .btn.go{background:var(--ink);color:var(--signal)}
+  .btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .who{display:flex;gap:8px;font-size:13px;font-weight:600}
+  .who span{padding:3px 8px;border-radius:3px;color:#fff}
+  .p1{background:var(--blue)}.p2{background:var(--red)}
+  .diag{background:#CFC9AF;border:1px dashed #7C7A63;height:150px;position:relative}
+  .diag svg{width:100%;height:100%}
+  .field{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field label{font-size:12px;font-weight:600}
+  .field .v{font:400 26px/1 "Saira Stencil One";border-bottom:2px solid var(--ink);padding:4px 0}
+  .hl{background:var(--signal);padding:0 3px}
+  .note{background:var(--ink);color:var(--paper);padding:10px 12px;font-size:13.5px;border-left:5px solid var(--signal)}
+  @media (prefers-reduced-motion:no-preference){ .prog i.now{animation:blink 1.4s ease-in-out infinite} @keyframes blink{50%{opacity:.35}} }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Feldhandbuch</h1>
+  <p>Ein Ausbilder führt beide Spieler Befehl für Befehl durch die erste Schlacht. Die App spricht wie ein knappes militärisches Handbuch: ein Schritt pro Bildschirm, ein klarer Auftrag, ein Knopf für „erledigt“. Regeln tauchen genau dann auf, wenn sie gebraucht werden – nie vorher.</p>
+  <dl>
+    <dt>Für wen</dt><dd>Zwei Neulinge, ein Handy, das zwischen ihnen auf dem Tisch liegt.</dd>
+    <dt>Kernidee</dt><dd>Die App ist der Spielleiter. Spieler müssen nichts wissen, nur Befehle ausführen.</dd>
+    <dt>Stärke</dt><dd>Niedrigste Einstiegshürde, sehr linear, gut für die allererste Partie.</dd>
+    <dt>Schwäche</dt><dd>Für Spieler, die schon etwas können, schnell zu langsam – braucht einen „Weniger erklären“-Schalter.</dd>
+  </dl>
+</header>
+
+<main class="screens">
+  <!-- Screen 1: Spielvorbereitung -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="tab"><span class="ch">0</span><span class="tt">Vor der Schlacht<small>Armeegröße festlegen</small></span></div>
+      <div class="prog"><i class="on now"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="body">
+        <p class="say">Willkommen, Rekruten. Bevor wir Modelle aufstellen, legen wir fest, <b>wie groß</b> eure Armeen sind.</p>
+        <div class="order">
+          <span class="stamp">Empfehlung</span>
+          <h3>Erste Partie: 1000 Punkte</h3>
+          <ol><li>Dauert etwa 2 Stunden mit Erklärungen.</li><li>Weniger Einheiten, also weniger zu merken.</li><li>2000 Punkte erst, wenn ihr die Phasen kennt.</li></ol>
+        </div>
+        <div class="who"><span class="p1">Spieler Blau</span><span class="p2">Spieler Rot</span></div>
+        <div class="ask">
+          <button class="btn go">1000 Punkte – Demospiel starten</button>
+          <button class="btn">2000 Punkte – große Schlacht</button>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Einstieg: Eine Entscheidung pro Bildschirm, mit klarer Empfehlung für Neulinge.</figcaption>
+  </figure>
+
+  <!-- Screen 2: Bewegung mit Diagramm -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="tab"><span class="ch">2</span><span class="tt">Bewegungsphase<small>Runde 1 · Spieler Blau</small></span></div>
+      <div class="prog"><i class="on"></i><i class="on now"></i><i></i><i></i><i></i><i></i></div>
+      <div class="body">
+        <p class="say">Bewegt eure <b>Intercessors</b>. Sie dürfen bis zu <span class="hl">6"</span> weit.</p>
+        <div class="diag" aria-label="Diagramm: Einheit in Kohärenz">
+          <svg viewBox="0 0 280 150">
+            <g fill="#2C4E6B"><circle cx="60" cy="80" r="10"/><circle cx="86" cy="70" r="10"/><circle cx="112" cy="82" r="10"/><circle cx="138" cy="72" r="10"/><circle cx="164" cy="84" r="10"/></g>
+            <path d="M60 106 H164" stroke="#20231B" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <text x="112" y="122" font-size="12" text-anchor="middle" fill="#20231B" font-family="IBM Plex Sans Condensed">höchstens 9" von Ende zu Ende</text>
+            <path d="M70 50 Q73 44 76 50" fill="none" stroke="#9E2B25" stroke-width="1.5"/>
+            <text x="73" y="38" font-size="12" text-anchor="middle" fill="#9E2B25" font-family="IBM Plex Sans Condensed">≤ 2"</text>
+            <rect x="210" y="40" width="48" height="70" fill="none" stroke="#20231B" stroke-width="2"/>
+            <text x="234" y="128" font-size="11" text-anchor="middle" fill="#20231B" font-family="IBM Plex Sans Condensed">Ruine</text>
+          </svg>
+        </div>
+        <div class="note">Jedes Modell muss am Ende höchstens 2" von einem Kameraden stehen – sonst verliert ihr am Zugende Modelle. <span class="ref">(03.03)</span></div>
+        <div class="ask">
+          <button class="btn go">Erledigt – nächste Einheit</button>
+          <button class="btn">Ich will rennen (Advance)</button>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Während des Spiels: Befehl, Skizze, eine Regel – mehr nicht. Die Regelnummer führt ins Buch.</figcaption>
+  </figure>
+
+  <!-- Screen 3: Angriff Schritt für Schritt -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="tab"><span class="ch">3</span><span class="tt">Schussphase<small>Angriff abwickeln · Schritt 2 von 4</small></span></div>
+      <div class="prog"><i class="on"></i><i class="on"></i><i class="on now"></i><i></i><i></i><i></i></div>
+      <div class="body">
+        <p class="say"><b>Wundwurf.</b> Bolt-Gewehr (Stärke 4) gegen Ork Boyz (Widerstand 5).</p>
+        <div class="field">
+          <div><label>Stärke &lt; Widerstand</label><div class="v">5+</div></div>
+          <div><label>Würfel nehmen</label><div class="v">7</div></div>
+        </div>
+        <p class="say">Spieler Blau: Werft 7 Würfel. Jede <b>5 oder 6</b> verwundet. Eine <b>6</b> ist eine kritische Verwundung.</p>
+        <div class="order"><h3>Danach würfelt Rot</h3><ol><li>Für jede Verwundung einen Rettungswurf.</li><li>Boyz retten auf 5+.</li></ol></div>
+        <div class="ask">
+          <button class="btn go">Ich habe 3 Verwundungen</button>
+          <button class="btn">Warum 5+?</button>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Die Angriffssequenz (05) wird in vier kleine Befehle zerlegt. „Warum?“ erklärt die Tabelle.</figcaption>
+  </figure>
+</main>
+</body>
+</html>

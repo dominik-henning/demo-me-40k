@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzept 2 – Kommandotisch · W40K Demo Giver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --slate:#18202F;     /* Tischfläche */
+    --slate-2:#232D41;
+    --brass:#C29A52;     /* Zeitleiste, aktive Phase */
+    --bone:#E9E2D0;      /* Text */
+    --crimson:#B0303A;   /* Spieler Rot */
+    --teal:#1F8A84;      /* Spieler Türkis */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0E131D;color:var(--bone);font:400 16px/1.5 "Source Sans 3",sans-serif}
+  .intro{max-width:70ch;margin:0 auto;padding:48px 32px 12px}
+  .intro h1{font:700 clamp(38px,5.5vw,64px)/1 "Chakra Petch";color:var(--brass)}
+  .intro p{margin-top:14px;font-size:18px;color:#C9C3B3}
+  .intro ul{margin:18px 0 0 18px;color:#C9C3B3}
+  .intro li{margin:4px 0}
+  .intro li b{color:var(--bone)}
+  .stage{display:flex;justify-content:center;padding:36px 20px 24px}
+  .tablet{width:min(980px,100%);aspect-ratio:4/3;background:#06080D;border-radius:34px;padding:18px;box-shadow:0 40px 80px rgba(0,0,0,.6)}
+  .scr{height:100%;border-radius:20px;overflow:hidden;background:var(--slate);display:grid;grid-template-rows:1fr auto 1fr}
+  .half{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:20px 24px;min-height:0}
+  .half.top{transform:rotate(180deg)}            /* gespiegelt für Spieler gegenüber */
+  .half.red{--pc:var(--crimson)} .half.teal{--pc:var(--teal)}
+  .plate{border-left:6px solid var(--pc);background:var(--slate-2);padding:14px 16px;border-radius:0 10px 10px 0;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .plate h2{font:600 20px/1.1 "Chakra Petch";display:flex;justify-content:space-between;align-items:baseline}
+  .plate h2 em{font-style:normal;font-size:14px;color:var(--pc);background:rgba(255,255,255,.06);padding:2px 8px;border-radius:4px}
+  .res{display:flex;gap:14px}
+  .res div{flex:1;background:rgba(0,0,0,.25);border-radius:8px;padding:8px 10px}
+  .res b{display:block;font:700 30px/1 "Chakra Petch";color:var(--bone)}
+  .res span{font-size:13px;color:#A9A493}
+  .todo{font-size:15px}
+  .todo li{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(233,226,208,.08)}
+  .todo li::before{content:"";flex:0 0 14px;height:14px;margin-top:4px;border:2px solid var(--pc);border-radius:3px}
+  .todo li.done{color:#8C8878}
+  .todo li.done::before{background:var(--pc)}
+  .rule{background:rgba(194,154,82,.10);border:1px solid rgba(194,154,82,.45);border-radius:10px;padding:14px 16px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+  .rule h3{font:600 17px/1.2 "Chakra Petch";color:var(--brass)}
+  .rule .n{font-size:13px;color:#A9A493}
+  .wait{display:flex;align-items:center;justify-content:center;text-align:center;color:#8C8878;font-size:15px;background:rgba(0,0,0,.18);border-radius:10px;padding:16px}
+  .rail{background:#0C1018;padding:12px 24px;display:flex;align-items:center;gap:18px;border-top:1px solid #2E3850;border-bottom:1px solid #2E3850}
+  .round{font:700 15px/1 "Chakra Petch";color:var(--brass);white-space:nowrap}
+  .round b{font-size:28px;display:block}
+  .phases{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .ph{text-align:center;font:600 14px/1 "Chakra Petch";padding:12px 4px;border-radius:6px;background:#1A2232;color:#7E8698;position:relative}
+  .ph.past{color:#B8B19F}
+  .ph.now{background:var(--brass);color:#16110A}
+  .ph.now::after{content:"";position:absolute;left:50%;bottom:-8px;border:8px solid transparent;border-top-color:var(--brass);border-bottom:0;transform:translateX(-50%)}
+  .next{font:600 15px/1 "Chakra Petch";background:var(--bone);color:var(--slate);border:0;border-radius:8px;padding:14px 18px;cursor:pointer;white-space:nowrap}
+  .next:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+  .notes{max-width:980px;margin:0 auto;padding:8px 24px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;color:#C9C3B3;font-size:15px}
+  .notes h4{font:600 16px "Chakra Petch";color:var(--bone);margin-bottom:4px}
+  @media (max-width:720px){ .half{grid-template-columns:1fr} .rule{display:none} }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Kommandotisch</h1>
+  <p>Ein Tablet liegt quer zwischen den beiden Spielern auf dem Spieltisch. Jede Hälfte gehört einem Spieler und ist zu ihm gedreht. In der Mitte läuft die gemeinsame Zeitleiste: Runde, Phase, wer gerade dran ist.</p>
+  <ul>
+    <li><b>Kernidee:</b> Die App ist kein Lehrer, sondern ein Schiedsrichter am Tisch, der beiden gleichzeitig zeigt, was jetzt zu tun ist.</li>
+    <li><b>Stärke:</b> Beide sehen Kommandopunkte, Missionsziele und offene Aufgaben ohne Handyweitergeben. Fühlt sich am meisten nach „richtigem Spiel“ an.</li>
+    <li><b>Schwäche:</b> Braucht ein Tablet und Platz auf dem Tisch; auf dem Handy nur eingeschränkt nutzbar.</li>
+  </ul>
+</header>
+
+<div class="stage">
+  <div class="tablet"><div class="scr">
+    <!-- Obere Hälfte: Spieler Rot, gespiegelt -->
+    <section class="half top red" aria-label="Bereich Spieler Rot (gedreht)">
+      <div class="plate">
+        <h2>Rot · Orks <em>wartet</em></h2>
+        <div class="res"><div><b>2</b><span>Kommandopunkte</span></div><div><b>1</b><span>Ziele gehalten</span></div><div><b>4</b><span>Siegpunkte</span></div></div>
+        <ul class="todo"><li><span>Gleich darfst du reagieren: <b>Feuerschutz</b> (Fire Overwatch, 1 CP) am Ende der gegnerischen Bewegungsphase.</span></li></ul>
+      </div>
+      <div class="wait">Türkis bewegt gerade.<br>Behalte die Boyz im Auge, die am nächsten am Ziel stehen.</div>
+    </section>
+
+    <!-- Gemeinsame Zeitleiste -->
+    <nav class="rail" aria-label="Rundenablauf">
+      <div class="round">Runde<b>2 / 5</b></div>
+      <div class="phases">
+        <div class="ph past">Kommando</div>
+        <div class="ph now" aria-current="step">Bewegung</div>
+        <div class="ph">Schießen</div>
+        <div class="ph">Angriff</div>
+        <div class="ph">Nahkampf</div>
+      </div>
+      <button class="next">Phase beenden</button>
+    </nav>
+
+    <!-- Untere Hälfte: Spieler Türkis, aktiv -->
+    <section class="half teal" aria-label="Bereich Spieler Türkis">
+      <div class="plate">
+        <h2>Türkis · Space Marines <em>am Zug</em></h2>
+        <div class="res"><div><b>3</b><span>Kommandopunkte</span></div><div><b>2</b><span>Ziele gehalten</span></div><div><b>6</b><span>Siegpunkte</span></div></div>
+        <ul class="todo">
+          <li class="done">Intercessors – normale Bewegung</li>
+          <li>Captain – Bewegung wählen</li>
+          <li>Impulsor – Bewegung wählen</li>
+          <li>Reserve: Terminators können ab jetzt ankommen</li>
+        </ul>
+      </div>
+      <div class="rule">
+        <h3>Was darf der Captain?</h3>
+        <p><b>Normal:</b> bis zu 6". Muss danach außerhalb von 2" zu Gegnern stehen.</p>
+        <p><b>Rennen:</b> 6" + ein Würfel. Dann darf er diesen Zug nicht angreifen und nur mit Sturmwaffen schießen.</p>
+        <p><b>Stehen bleiben:</b> immer erlaubt.</p>
+        <span class="n">Regeln 09.04–09.06</span>
+      </div>
+    </section>
+  </div></div>
+</div>
+
+<section class="notes">
+  <div><h4>Gespiegelte Hälften</h4><p>Wer gerade nicht dran ist, sieht trotzdem, worauf er reagieren kann – etwa Stratagems im gegnerischen Zug.</p></div>
+  <div><h4>Aufgabenliste pro Phase</h4><p>Die App listet jede Einheit auf, die in dieser Phase noch etwas tun muss. Niemand vergisst eine Einheit.</p></div>
+  <div><h4>Regelkarte statt Regelbuch</h4><p>Rechts erscheint nur die Regel zur gerade gewählten Einheit, mit Nummer zum Nachschlagen.</p></div>
+</section>
+</body>
+</html>

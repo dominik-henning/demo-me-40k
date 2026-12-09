@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzept 3 – Würfelpfad · W40K Demo Giver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky:#DCE7F0;      /* heller Hintergrund */
+    --ink:#1C2A45;      /* Text, Rahmen */
+    --die:#C8323A;      /* Würfel */
+    --gold:#F2B134;     /* kritisch */
+    --mint:#3B9E77;     /* Erfolg */
+    --mist:#9AAABF;     /* Fehlschlag */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--sky);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",sans-serif}
+  .intro{max-width:66ch;margin:0 auto;padding:52px 28px 8px}
+  .intro h1{font:800 clamp(44px,7vw,84px)/.95 "Bricolage Grotesque";letter-spacing:-.02em}
+  .intro p{margin-top:16px;font-size:19px}
+  .intro .pc{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;font-size:15px}
+  .intro .pc b{display:block}
+  .screens{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;padding:40px 20px 72px}
+  figure{display:flex;flex-direction:column;align-items:center;gap:14px}
+  figcaption{max-width:290px;text-align:center;font-size:14px}
+  .phone{width:320px;height:660px;border-radius:40px;background:var(--ink);padding:11px}
+  .scr{height:100%;border-radius:30px;background:#F7F9FB;overflow:hidden;display:flex;flex-direction:column}
+  .top{padding:20px 20px 6px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+  .top .back{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:800}
+  .steps{display:flex;gap:5px;padding:4px 20px 12px}
+  .steps span{font-size:12px;font-weight:600;padding:4px 8px;white-space:nowrap;border-radius:99px;background:#E6ECF2;color:#5A6880}
+  .steps span.on{background:var(--ink);color:#fff}
+  .steps span.ok{background:#D5EDE3;color:var(--mint)}
+  .main{flex:1;padding:0 20px 20px;display:flex;flex-direction:column;gap:14px}
+  h2{font:800 30px/1.02 "Bricolage Grotesque";letter-spacing:-.01em}
+  .sub{font-size:15px;color:#43516B}
+  .tray{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px;background:#E9EFF5;border-radius:18px}
+  .d{aspect-ratio:1;border-radius:12px;background:var(--die);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:15%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+  .d i{width:62%;aspect-ratio:1;border-radius:50%;background:#fff;place-self:center}
+  .d.miss{background:var(--mist)}
+  .d.crit{background:var(--gold)} .d.crit i{background:var(--ink)}
+  .legend{display:flex;gap:14px;font-size:13px}
+  .legend span{display:flex;gap:6px;align-items:center}
+  .legend span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+  .result{display:flex;align-items:baseline;gap:10px;border-top:2px solid var(--ink);padding-top:12px}
+  .result b{font:800 54px/1 "Bricolage Grotesque"}
+  .cta{margin-top:auto;font:600 17px/1 "Bricolage Grotesque";background:var(--ink);color:#fff;border:0;border-radius:16px;padding:18px;cursor:pointer}
+  .cta:focus-visible,.opt:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .scale{display:flex;flex-direction:column;gap:6px}
+  .row{display:grid;grid-template-columns:1fr 44px;gap:10px;align-items:center;padding:7px 12px;line-height:1.3;border-radius:12px;background:#EEF2F6;font-size:14.5px}
+  .row b{font:800 20px "Bricolage Grotesque";text-align:right}
+  .row.hit{background:var(--ink);color:#fff}
+  .opt{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;padding:16px;border-radius:16px;border:2px solid var(--ink);background:#fff;font:600 16px/1.25 "Bricolage Grotesque";color:var(--ink);cursor:pointer}
+  .opt small{display:block;font-weight:400;font-size:13.5px;color:#43516B;margin-top:3px}
+  .opt .big{font:800 26px "Bricolage Grotesque"}
+  .opt.pick{background:var(--ink);color:#fff}.opt.pick small{color:#C6D0DE}
+  .mini{font-size:13px;color:#43516B}
+  @media (prefers-reduced-motion:no-preference){
+    .roll .d{animation:land .5s cubic-bezier(.2,1.4,.4,1) both}
+    .roll .d:nth-child(2){animation-delay:.05s}.roll .d:nth-child(3){animation-delay:.1s}.roll .d:nth-child(4){animation-delay:.15s}
+    .roll .d:nth-child(5){animation-delay:.2s}.roll .d:nth-child(6){animation-delay:.25s}.roll .d:nth-child(7){animation-delay:.3s}.roll .d:nth-child(8){animation-delay:.35s}
+    @keyframes land{from{transform:translateY(-30px) rotate(-40deg);opacity:0}}
+  }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Würfelpfad</h1>
+  <p>Hier lernt man Warhammer über das, was am Tisch am meisten Spaß macht: Würfeln. Die App fragt, was gewürfelt wurde, färbt jeden Würfel nach seiner Bedeutung ein und erklärt die Regel genau an diesem Ergebnis.</p>
+  <div class="pc">
+    <div><b>Kernidee</b>Erst würfeln, dann verstehen. Jede Regel wird an einem echten Wurf gezeigt.</div>
+    <div><b>Stärke</b>Verspielt und schnell; auch Kinder und Gelegenheitsspieler bleiben dabei.</div>
+    <div><b>Schwäche</b>Bewegung, Gelände und Sichtlinien lassen sich mit Würfeln schlecht zeigen und brauchen eigene Bildschirme.</div>
+  </div>
+</header>
+
+<main class="screens">
+  <!-- Screen 1: Armeegröße -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="top"><span class="back" aria-hidden="true">‹</span><span>Neues Demospiel</span><span style="width:34px"></span></div>
+      <div class="main" style="padding-top:12px">
+        <h2>Wie groß soll eure Schlacht werden?</h2>
+        <p class="sub">Die Punkte bestimmen, wie viele Modelle jeder auf den Tisch stellt.</p>
+        <button class="opt pick"><span>Kleine Schlacht<small>Ideal für das erste Spiel, ca. 2 Stunden</small></span><span class="big">1000</span></button>
+        <button class="opt"><span>Große Schlacht<small>Mehr Einheiten, ca. 3–4 Stunden</small></span><span class="big">2000</span></button>
+        <p class="mini">Ihr könnt die Armeen danach aus euren Datenblättern zusammenstellen oder eine fertige Demo-Armee nehmen.</p>
+        <button class="cta">Weiter zu den Armeen</button>
+      </div>
+    </div></div>
+    <figcaption>Zwei große, ehrliche Optionen statt eines Formulars.</figcaption>
+  </figure>
+
+  <!-- Screen 2: Trefferwurf -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="top"><span class="back" aria-hidden="true">‹</span><span>Intercessors schießen</span><span style="width:34px"></span></div>
+      <div class="steps"><span class="on">Treffen</span><span>Verwunden</span><span>Retten</span><span>Schaden</span></div>
+      <div class="main">
+        <h2>Ihr trefft auf 3+</h2>
+        <p class="sub">Tippt eure Würfel an oder lasst die App würfeln.</p>
+        <div class="tray roll" aria-label="8 Würfel: 6, 5, 3, 1, 4, 2, 6, 3">
+          <div class="d crit" data-v="6"></div>
+          <div class="d " data-v="5"></div>
+          <div class="d " data-v="3"></div>
+          <div class="d miss" data-v="1"></div>
+          <div class="d " data-v="4"></div>
+          <div class="d miss" data-v="2"></div>
+          <div class="d crit" data-v="6"></div>
+          <div class="d " data-v="3"></div>
+        </div>
+        <div class="legend"><span style="--c:var(--die)">Treffer</span><span style="--c:var(--gold)">kritisch (6)</span><span style="--c:var(--mist)">daneben</span></div>
+        <div class="result"><b>6</b><span>Treffer, davon 2 kritisch. Eine 1 geht immer daneben, eine 6 trifft immer.</span></div>
+        <button class="cta">Weiter: Verwunden</button>
+      </div>
+    </div></div>
+    <figcaption>Jeder Würfel wird eingefärbt. So sieht man sofort, was eine 6 besonders macht.</figcaption>
+  </figure>
+
+  <!-- Screen 3: Wundtabelle -->
+  <figure>
+    <div class="phone"><div class="scr">
+      <div class="top"><span class="back" aria-hidden="true">‹</span><span>Intercessors schießen</span><span style="width:34px"></span></div>
+      <div class="steps"><span class="ok">✓ Treffen</span><span class="on">Verwunden</span><span>Retten</span><span>Schaden</span></div>
+      <div class="main">
+        <h2>Stärke 4 gegen Widerstand 5</h2>
+        <div class="scale">
+          <div class="row">Stärke mindestens doppelt so hoch<b>2+</b></div>
+          <div class="row">Stärke höher<b>3+</b></div>
+          <div class="row">Gleich<b>4+</b></div>
+          <div class="row hit">Stärke niedriger – das seid ihr<b>5+</b></div>
+          <div class="row">Stärke höchstens halb so hoch<b>6+</b></div>
+        </div>
+        <p class="mini">Regel 05.02 · Eine unmodifizierte 6 ist immer eine kritische Verwundung.</p>
+        <button class="cta">6 Würfel werfen</button>
+      </div>
+    </div></div>
+    <figcaption>Die Tabelle bleibt sichtbar, euer Fall ist hervorgehoben. Nach drei Partien braucht man sie nicht mehr.</figcaption>
+  </figure>
+</main>
+<script>
+document.querySelectorAll('.d[data-v]').forEach(function(d){
+  var pat={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[d.dataset.v];
+  for(var k=0;k<9;k++){var i=document.createElement('i');if(pat.indexOf(k)<0)i.style.opacity=0;d.appendChild(i);}
+});
+</script>
+</body>
+</html>
