@@ -4,30 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kommandotisch Demo</title>
-<meta name="claude:search" content="Klickbarer Prototyp einer Spielbegleiter-App für ein Tabletop-Demospiel nach den Grundregeln der 11. Edition. Zwei Spieler teilen sich ein quer liegendes Tablet: jede Hälfte ist zum eigenen Spieler gedreht, in der Mitte läuft die Leiste mit Runde und Phase. Die App führt durch Kommando-, Bewegungs-, Schuss-, Angriffs- und Nahkampfphase, würfelt Angriffe Schritt für Schritt und verwaltet Kommandopunkte und Stratagems.">
+<meta name="claude:search" content="Klickbarer Prototyp einer Spielbegleiter-App für ein Tabletop-Demospiel nach den Grundregeln der 11. Edition. Zwei Spieler teilen sich ein quer liegendes Tablet: jede Hälfte ist zum eigenen Spieler gedreht, in der Mitte läuft die Leiste mit Runde und Phase. Die Spieler würfeln selbst; die App führt Schritt für Schritt durch jede Phase, fragt zum richtigen Zeitpunkt nach Reaktionen wie Feuerschutz oder Gegenangriff und verwaltet Kommandopunkte, Stratagems und Siegpunkte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ruhiger Schiedsrichter am Spieltisch, knapp und eindeutig
    IDEA: ein Kommandotisch – Tablet quer zwischen zwei Spielern, jede Hälfte zum eigenen Spieler gedreht
-   PICTURE: die gemeinsame Phasenleiste in der Mitte, Messing auf Schiefer
+   PICTURE: die gemeinsame Phasenleiste in der Mitte; Fragen an einen Spieler erscheinen groß in seiner Hälfte
    COLOUR/TYPE: Schiefer #18202F, Knochen #E9E2D0, Messing #C29A52, Rot #B0303A, Türkis #1F8A84; Chakra Petch + Source Sans 3
-   LAYOUT: drei Zeilen (Rot gedreht / Leiste / Türkis), je Hälfte Statusplatte links, Kontextfeld rechts; Handy: gestapelt, wartende Hälfte eingeklappt */
-:root{color-scheme:dark;--sl:#18202F;--sl2:#222C40;--sl3:#2B3650;--deep:#0C1018;--bone:#E9E2D0;--dim:#A7A293;--brass:#C29A52;--red:#B0303A;--teal:#1F8A84;--ok:#4BAE7F;--bad:#C2525B}
+   LAYOUT: drei Zeilen (Rot gedreht / Leiste / Türkis); je Hälfte Statusplatte links, Schritt bzw. Frage rechts; Handy: gestapelt */
+:root{color-scheme:dark;--sl:#18202F;--sl2:#222C40;--sl3:#2B3650;--deep:#0C1018;--bone:#E9E2D0;--dim:#A7A293;--brass:#C29A52;--red:#B0303A;--teal:#1F8A84;--ok:#4BAE7F}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%}
 body{background:var(--deep);color:var(--bone);font:16px/1.45 "Source Sans 3",system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
-h2,h3,.cp{font-family:"Chakra Petch",sans-serif}
+h2,h3{font-family:"Chakra Petch",sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 #app{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);background:var(--sl)}
-.half{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;padding:14px 18px;overflow:hidden;--pc:var(--teal)}
+.half{position:relative;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;padding:14px 18px;overflow:hidden;--pc:var(--teal)}
 .half.red{--pc:var(--red)}
 .rot .half.red{transform:rotate(180deg)}
 .col{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
@@ -37,547 +37,253 @@ h2,h3,.cp{font-family:"Chakra Petch",sans-serif}
 .tag.on{background:var(--pc);color:#fff}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .res>div{background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column}
-.res b{font:700 26px/1 "Chakra Petch"}
+.res b{font:700 28px/1 "Chakra Petch"}
 .res span{font-size:13px;color:var(--dim)}
-.res .st{display:flex;gap:4px;margin-top:4px}
-.res .st button{flex:1;background:rgba(255,255,255,.06);border-radius:5px;height:26px;font-weight:700}
-.units{display:flex;flex-direction:column;gap:6px}
-.u{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;text-align:left;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.18);border:2px solid transparent}
-.u.sel{border-color:var(--pc);background:rgba(255,255,255,.05)}
-.u .nm{font-weight:700}
-.u .mc{font:600 15px "Chakra Petch";color:var(--dim)}
-.u .fl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
-.f{font-size:12px;padding:1px 7px;border-radius:4px;background:rgba(255,255,255,.08);color:var(--dim)}
-.f.w{background:rgba(194,154,82,.22);color:var(--brass)}
-.f.b{background:rgba(194,82,91,.25);color:#F0B5BA}
-.f.g{background:rgba(75,174,127,.2);color:#9FDDBF}
-.u.dead{opacity:.45}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--brass);margin-left:8px;vertical-align:middle}
+.st{display:flex;gap:4px;margin-top:5px}
+.st button{flex:1;background:rgba(255,255,255,.07);border-radius:5px;height:30px;font-weight:700}
 .card{background:rgba(194,154,82,.08);border:1px solid rgba(194,154,82,.4);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.card h3{font-size:17px;color:var(--brass);line-height:1.2}
-.card p{font-size:15px}
+.card.ask{background:var(--sl2);border:2px solid var(--pc)}
+.card h3{font-size:18px;line-height:1.2;color:var(--brass)}
+.card.ask h3{color:var(--bone);font-size:20px}
+.card p,.card li{font-size:15px}
+.card ul{padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .ref{font-size:13px;color:var(--dim)}
-.stats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;text-align:center;font-size:12px;color:var(--dim)}
-.stats b{display:block;font:700 16px "Chakra Petch";color:var(--bone)}
-.wp{font-size:13.5px;color:var(--dim);line-height:1.35}
-.wp b{color:var(--bone);font-weight:600}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .btn{padding:10px 14px;border-radius:8px;background:var(--sl3);font-weight:600;min-height:44px;text-align:left}
 .btn.pri{background:var(--bone);color:var(--sl)}
 .btn.pc{background:var(--pc);color:#fff}
-.btn small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
+.btn small{display:block;font-weight:400;font-size:12.5px;opacity:.85;max-width:46ch}
 .wait{color:var(--dim);font-size:15px;padding:12px 14px;background:rgba(0,0,0,.18);border-radius:10px}
-.note{font-size:14px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.25);border-left:3px solid var(--brass)}
+.note{font-size:14.5px;padding:9px 12px;border-radius:8px;background:rgba(0,0,0,.25);border-left:3px solid var(--brass)}
+.seq{display:flex;gap:4px;flex-wrap:wrap}
+.seq span{font:600 12.5px "Chakra Petch";padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--dim)}
+.seq span.on{background:var(--brass);color:#16110A}.seq span.ok{color:var(--ok)}
+.tbl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14px}
+.tbl b{font:700 15px "Chakra Petch";text-align:right}
+.cnt{display:flex;align-items:center;gap:10px;font-size:15px;flex-wrap:wrap}
+.cnt b{font:700 22px "Chakra Petch"}
+.strat{display:flex;flex-direction:column;gap:6px}
+.strat button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:9px 12px;border-radius:8px;background:var(--sl3);min-height:44px}
+.strat b{font-weight:700}.strat i{font-style:normal;font:700 14px "Chakra Petch";color:var(--brass)}
+.strat small{grid-column:1/-1;font-size:13px;color:var(--dim)}
+.usedl{font-size:13px;color:var(--dim)}
 </style>
 
 <div id="app" class="rot">
   <section class="half red" id="h-red" aria-label="Seite Spieler Rot"></section>
-
 <style>
 .rail{background:var(--deep);border-block:1px solid #2E3850;padding:10px 18px;display:flex;align-items:center;gap:14px}
 .round{font:700 13px/1 "Chakra Petch";color:var(--brass);white-space:nowrap}
 .round b{display:block;font-size:26px;margin-top:2px}
 .phases{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.ph{text-align:center;font:600 14px/1 "Chakra Petch";padding:11px 2px;border-radius:6px;background:#1A2232;color:#6E7688;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph.past{color:#B8B19F}
-.ph.now{background:var(--brass);color:#16110A}
-.ph.now::after{content:"";position:absolute;left:50%;bottom:-1px;border:6px solid transparent;border-bottom-color:var(--deep);transform:translateX(-50%)}
+.ph{text-align:center;font:600 14px/1 "Chakra Petch";padding:11px 2px;border-radius:6px;background:#1A2232;color:#6E7688;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph.past{color:#B8B19F}.ph.now{background:var(--brass);color:#16110A}
 .who{font:600 14px/1.15 "Chakra Petch";white-space:nowrap;text-align:right}
-.who span{display:block;font-size:12px;color:var(--dim);font-family:"Source Sans 3"}
+.who span{display:block;font:400 12px "Source Sans 3";color:var(--dim);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
 .next{font:600 15px/1.1 "Chakra Petch";background:var(--bone);color:var(--sl);border-radius:8px;padding:12px 16px;min-height:44px;white-space:nowrap}
 .tool{width:44px;height:44px;border-radius:8px;background:#1A2232;color:var(--dim);font-size:20px;flex:none}
-.log{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
 </style>
   <nav class="rail" id="rail" aria-label="Rundenablauf"></nav>
-
   <section class="half teal" id="h-teal" aria-label="Seite Spieler Türkis"></section>
 </div>
 
 <style>
-.modal{position:absolute;inset:8px;z-index:5;background:var(--sl2);border:2px solid var(--pc);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.55)}
-.modal h3{font-size:19px}
-.mh{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.x{width:40px;height:40px;border-radius:8px;background:var(--sl3);font-size:20px;flex:none}
-.steps{display:flex;gap:4px;flex-wrap:wrap}
-.steps span{font:600 13px "Chakra Petch";padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--dim)}
-.steps span.on{background:var(--pc);color:#fff}.steps span.ok{color:var(--ok)}
-.pick{display:flex;flex-wrap:wrap;gap:6px}
-.pick button{padding:8px 12px;border-radius:8px;background:var(--sl3);font-size:14.5px;min-height:40px;text-align:left}
-.pick button.on{background:var(--bone);color:var(--sl);font-weight:700}
-.pick button small{display:block;font-size:12px;opacity:.75}
-.tg{display:flex;gap:8px;align-items:center;font-size:15px;padding:6px 0}
-.tg input{width:22px;height:22px;accent-color:var(--brass)}
-.big{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
-.big b{font:700 44px/1 "Chakra Petch";color:var(--brass)}
-.dice{display:flex;flex-wrap:wrap;gap:6px}
-.d{width:34px;height:34px;border-radius:7px;background:#5B6478;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:5px}
-.d i{width:6px;height:6px;border-radius:50%;background:#fff;place-self:center}
-.d.s{background:var(--ok)}.d.c{background:var(--brass)}.d.c i{background:#16110A}.d.n{background:#3A4152}
-@media (prefers-reduced-motion:no-preference){.dice .d{animation:drop .35s ease-out both}@keyframes drop{from{transform:translateY(-14px) rotate(-30deg);opacity:0}}}
-.cnt{display:flex;align-items:center;gap:10px;font-size:15px;flex-wrap:wrap}
-.cnt button{width:40px;height:40px;border-radius:8px;background:var(--sl3);font-size:20px;font-weight:700}
-.cnt b{font:700 24px "Chakra Petch";min-width:2ch;text-align:center}
-.need{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.need div{background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;font-size:13px;color:var(--dim)}
-.need b{display:block;font:700 22px "Chakra Petch";color:var(--bone)}
-</style>
-
-<style>
-#setup{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 90% at 50% 0%,#24304A 0%,var(--deep) 70%);overflow:auto;padding:clamp(24px,5vw,64px) max(5vw,16px)}
-#setup .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
-#setup h1{font:700 clamp(36px,6vw,58px)/1.02 "Chakra Petch";color:var(--brass);text-wrap:balance}
-#setup p{font-size:17px;color:#CFC9B8;max-width:62ch}
+#setup,#over{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 90% at 50% 0%,#24304A 0%,var(--deep) 70%);overflow:auto;padding:clamp(24px,5vw,64px) max(5vw,16px)}
+#over{display:none}
+.in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.in h1{font:700 clamp(36px,6vw,58px)/1.02 "Chakra Petch";color:var(--brass);text-wrap:balance}
+.in p{font-size:17px;color:#CFC9B8;max-width:62ch}
+.in h3{font-size:18px;margin-bottom:8px}
 .opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .opt button{background:var(--sl2);border:2px solid #34405A;border-radius:12px;padding:16px;text-align:left;min-height:44px}
 .opt button.on{border-color:var(--brass);background:#2A2A26}
-.opt b{display:block;font:700 30px/1 "Chakra Petch"}
+.opt b{display:block;font:700 28px/1 "Chakra Petch"}
 .opt span{font-size:14.5px;color:var(--dim)}
-.army{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.army div{border-left:5px solid var(--pc);background:var(--sl2);border-radius:0 10px 10px 0;padding:12px 14px;font-size:14.5px}
-.army h3{font-size:18px;margin-bottom:4px}
-.small{font-size:13px;color:var(--dim)}
-.roll{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.small{font-size:14px;color:var(--dim)}
 .go{font:700 18px "Chakra Petch";background:var(--bone);color:var(--sl);border-radius:10px;padding:16px 22px;min-height:52px;align-self:flex-start}
-#over{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(6,8,13,.92);padding:24px;text-align:center}
-#over .in{max-width:520px;display:flex;flex-direction:column;gap:16px;align-items:center}
-#over h1{font:700 44px/1.05 "Chakra Petch";color:var(--brass)}
 @media (max-width:820px){
   #app{display:flex;flex-direction:column}
-  #app>.half{flex:1 1 0}
-  #app>.half.min{flex:0 0 auto}
-  .half{grid-template-columns:minmax(0,1fr);padding:10px 12px;overflow:auto}
+  #app>.half{flex:1 1 0;grid-template-columns:minmax(0,1fr);padding:10px 12px;overflow:auto;align-content:start}
+  #app>.half.min{flex:0 0 auto;max-height:60px;overflow:hidden}
   .col{overflow:visible;min-height:auto}
-  .half{align-content:start}
-  .half.hm .col{display:none}
-  .half.hm .modal{position:static;box-shadow:none}
-  .half.min{max-height:64px;overflow:hidden}
   .half.min .col:last-child{display:none}
-  .phases{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .ph{font-size:11px;padding:9px 1px}
   .rail{flex-wrap:wrap;gap:8px;padding:8px 10px}
   .phases{order:5;flex-basis:100%}
-  .log{display:none}
-  .opt,.army{grid-template-columns:minmax(0,1fr)}
-  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ph{font-size:11px;padding:9px 1px}
+  .opt{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 
-<div id="setup" role="dialog" aria-label="Spiel vorbereiten">
-  <div class="in">
-    <h1>Kommandotisch – euer erstes Spiel</h1>
-    <p>Legt das Tablet quer zwischen euch. Die obere Hälfte gehört Rot und ist zu Rot gedreht, die untere gehört Türkis. Die App sagt in jeder Phase, wer dran ist, was zu tun ist und welche Regel gilt.</p>
-    <div>
-      <h3 class="cp" style="margin-bottom:8px">Wie groß soll die Schlacht werden?</h3>
-      <div class="opt" id="pts">
-        <button data-pts="1000" class="on"><b>1000 Punkte</b><span>Empfohlen für die erste Partie</span></button>
-        <button data-pts="2000"><b>2000 Punkte</b><span>Große Schlacht, mehr Einheiten</span></button>
-      </div>
-    </div>
-    <div>
-      <h3 class="cp" style="margin-bottom:8px">Eure Demo-Armeen</h3>
-      <div class="army">
-        <div style="--pc:var(--red)"><h3>Rot · Orks</h3>Waaagh-Boss, zwei Mobs Boyz mit je 10 Modellen</div>
-        <div style="--pc:var(--teal)"><h3>Türkis · Space Marines</h3>Captain, Intercessors (5), Terminators (5) in Reserve</div>
-      </div>
-      <p class="small" style="margin-top:8px">Beispielwerte nur für die Demo. Später ersetzen eure eigenen Armeelisten und echten Datenblätter diese Einheiten.</p>
-    </div>
-    <div>
-      <h3 class="cp" style="margin-bottom:8px">Wer beginnt?</h3>
-      <div class="roll"><button class="btn pri" id="rolloff">Würfeln: jeder einen W6</button><span id="rollres" class="small">Höheres Ergebnis beginnt jede Runde. Bei Gleichstand nochmal.</span></div>
-    </div>
-    <button class="go" id="start" disabled>Schlacht beginnen</button>
-  </div>
-</div>
-
+<div id="setup" role="dialog" aria-label="Spiel vorbereiten"><div class="in">
+  <h1>Kommandotisch – euer erstes Spiel</h1>
+  <p>Legt das Tablet quer zwischen euch. Die obere Hälfte gehört Rot und ist zu Rot gedreht, die untere gehört Türkis. Ihr bewegt, messt und würfelt selbst. Die App sagt in jeder Phase, was als Nächstes kommt, und fragt euch, wenn ihr reagieren dürft.</p>
+  <div><h3>Wie groß soll die Schlacht werden?</h3>
+    <div class="opt" id="pts"><button data-pts="1000" class="on"><b>1000 Punkte</b><span>Empfohlen für die erste Partie</span></button><button data-pts="2000"><b>2000 Punkte</b><span>Große Schlacht, mehr Einheiten</span></button></div></div>
+  <div><h3>Wer beginnt?</h3>
+    <p class="small">Würfelt jeder einen W6 und tippt den Gewinner an. Er hat in jeder Runde den ersten Zug.</p>
+    <div class="opt" id="first" style="margin-top:10px"><button data-first="red"><b style="color:#E07A82">Rot</b><span>beginnt</span></button><button data-first="teal"><b style="color:#5CC7BF">Türkis</b><span>beginnt</span></button></div></div>
+  <button class="go" id="start" disabled>Schlacht beginnen</button>
+</div></div>
 <div id="over" role="dialog" aria-label="Spielende"><div class="in" id="overin"></div></div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const d6=()=>1+Math.floor(Math.random()*6);
 const PH=['command','movement','shooting','charge','fight','end'];
 const PHN={command:'Kommando',movement:'Bewegung',shooting:'Schießen',charge:'Angriff',fight:'Nahkampf',end:'Zugende'};
-const PHL={command:'Kommandophase',movement:'Bewegungsphase',shooting:'Schussphase',charge:'Angriffsphase',fight:'Nahkampfphase',end:'Zugende'};
-const HELP={
- command:['Kommandophase','Beide Spieler haben gerade 1 Kommandopunkt (CP) bekommen. Jetzt testet der aktive Spieler jede eigene Einheit, die schon geschockt ist oder auf bzw. unter halber Stärke steht: 2W6 würfeln, mindestens den Moralwert (Ld) schaffen. Geschockte Einheiten zählen nicht auf Missionszielen und dürfen keine Stratagems bekommen.','Regeln 08, 01.07'],
- movement:['Bewegungsphase','Wählt jede eigene Einheit genau einmal: stehen bleiben, normal bis zu ihrem M-Wert, rennen (Advance: M plus W6, danach kein Angriff und nur Sturmwaffen) oder zurückweichen, wenn sie im Nahkampf steckt. Am Ende muss jedes Modell höchstens 2" von einem Kameraden und höchstens 9" von allen stehen.','Regeln 09, 03.03'],
- shooting:['Schussphase','Einheiten schießen nacheinander. Das Ziel muss sichtbar, in Reichweite und nicht im Nahkampf sein. Jeder Angriff läuft gleich ab: treffen, verwunden, retten, Schaden. Tippt eine Einheit an und dann auf „Schießen“.','Regeln 10, 04, 05'],
- charge:['Angriffsphase','Eine Einheit innerhalb von 12" zu einem Gegner darf angreifen, wenn sie diesen Zug weder gerannt noch zurückgewichen ist. Würfelt 2W6: so viele Zoll darf sie laufen und muss danach in 2" Nahkampfreichweite aller gewählten Ziele stehen. Wer angreift, schlägt im Nahkampf zuerst zu.','Regel 11'],
- fight:['Nahkampfphase','Jetzt handeln beide Spieler. Zuerst dürfen alle beteiligten Einheiten bis zu 3" heranrücken (Pile-in). Dann schlagen sie abwechselnd zu – Einheiten, die angegriffen haben, zuerst. Am Ende dürfen sie bis zu 3" nachrücken (Konsolidieren).','Regel 12'],
- end:['Zugende','Prüft die Kohärenz: Einheiten, deren Modelle zu weit auseinander stehen, verlieren so lange Modelle, bis es wieder passt. Tragt danach die Missionsziele und Siegpunkte ein, die eure Mission vorgibt.','Regeln 07.02, 03.03']
-};
-const W=(n,r,a,sk,s,ap,dd,ab,cnt)=>({n,r,a,sk,s,ap,d:dd,ab:ab||[],cnt:cnt||0});
-function mk(side,id,name,o){return Object.assign({id,side,name,models:o.start,start:o.start,curW:o.W,engaged:[],reserve:false,deep:false,kw:[],t:{},fought:false},o)}
-function freshUnits(){return [
- mk('teal','cap','Captain',{start:1,M:6,T:4,Sv:3,Inv:4,W:5,Ld:6,OC:1,kw:['CHARACTER','INFANTRY'],wp:[W('Bolt-Pistole',12,1,3,4,0,1,['CLOSE-QUARTERS']),W('Master-crafted Boltgewehr',24,2,2,4,-1,2),W('Energieschwert',0,5,2,5,-2,1)]}),
- mk('teal','int','Intercessors',{start:5,M:6,T:4,Sv:3,Inv:0,W:2,Ld:6,OC:2,kw:['INFANTRY','BATTLELINE','GRENADES'],wp:[W('Boltgewehr',24,2,3,4,-1,1,['ASSAULT','HEAVY']),W('Bolt-Pistole',12,1,3,4,0,1,['CLOSE-QUARTERS']),W('Nahkampfwaffe',0,3,3,4,0,1)]}),
- mk('teal','term','Terminators',{start:5,M:5,T:5,Sv:2,Inv:4,W:3,Ld:6,OC:1,kw:['INFANTRY','TERMINATOR'],deep:true,reserve:true,wp:[W('Sturmbolter',24,2,3,4,0,1,['RAPID FIRE 2']),W('Energiefaust',0,3,3,8,-2,2)]}),
- mk('red','boss','Waaagh-Boss',{start:1,M:6,T:5,Sv:4,Inv:5,W:6,Ld:6,OC:1,kw:['CHARACTER','INFANTRY'],wp:[W('Slugga',12,1,5,4,0,1,['CLOSE-QUARTERS']),W('Große Spalta',0,5,2,8,-2,2)]}),
- mk('red','boyz1','Boyz (1. Mob)',{start:10,M:6,T:5,Sv:5,Inv:0,W:1,Ld:7,OC:2,kw:['INFANTRY','BATTLELINE','MOB','EXPLOSIVES'],wp:[W('Shoota',18,2,5,4,0,1,['RAPID FIRE 1']),W('Slugga',12,1,5,4,0,1,['CLOSE-QUARTERS']),W('Spalta',0,3,3,4,-1,1)]}),
- mk('red','boyz2','Boyz (2. Mob)',{start:10,M:6,T:5,Sv:5,Inv:0,W:1,Ld:7,OC:2,kw:['INFANTRY','BATTLELINE','MOB','EXPLOSIVES'],wp:[W('Shoota',18,2,5,4,0,1,['RAPID FIRE 1']),W('Slugga',12,1,5,4,0,1,['CLOSE-QUARTERS']),W('Spalta',0,3,3,4,-1,1)]})
-];}
-const S={pts:1000,first:null,round:1,turn:null,ti:0,phase:'command',units:freshUnits(),
- side:{teal:{name:'Türkis',fac:'Space Marines',cp:0,vp:0,obj:0},red:{name:'Rot',fac:'Orks',cp:0,vp:0,obj:0}},
- sel:{teal:null,red:null},modal:{teal:null,red:null},react:null,fightPicker:null,log:'Bereit.',rot:!matchMedia('(max-width:820px)').matches,expanded:null};
 const other=s=>s==='teal'?'red':'teal';
-const U=id=>S.units.find(u=>u.id===id);
-const mine=s=>S.units.filter(u=>u.side===s);
-const onField=u=>u.models>0&&!u.reserve;
-const alive=u=>u.models>0;
-const half=u=>u.start===1?u.curW<=u.W/2:u.models<=u.start/2;
-const woundNeed=(s,t)=>s>=2*t?2:s>t?3:s===t?4:2*s<=t?6:5;
-const log=t=>{S.log=t};
-function ab(w,k){return w.ab.find(a=>a.startsWith(k))}
+/* Core Stratagems (Regel 15). who: 'own' = nur im eigenen Zug, 'opp' = nur im Zug des Gegners, 'any' = beides */
+const ST={
+ reroll:{n:'Command Re-roll',cp:1,who:'any',ref:'15.02',t:'Direkt nach einem eigenen Vorstoß-, Angriffs-, Schadens-, Hazard-, Treffer-, Rettungs- oder Wundwurf: einen Würfel neu werfen (Angriffswurf immer komplett).'},
+ epic:{n:'Epic Challenge',cp:1,who:'any',ref:'15.03',t:'Wenn eine eigene CHARACTER-Einheit zum Kämpfen gewählt wurde: ihre Nahkampfwaffen bekommen [PRECISION].'},
+ brave:{n:'Insane Bravery',cp:1,who:'own',ref:'15.04',t:'Vor einem Battle-shock-Test: Er gelingt automatisch. Nur einmal pro Schlacht.'},
+ expl:{n:'Explosives',cp:1,who:'own',ref:'15.05',t:'Eine EXPLOSIVES/GRENADES-Einheit ohne Vorstoß wirft auf einen Gegner ≤ 8". 6W6, jede 4+ ist eine tödliche Wunde.'},
+ crush:{n:'Crushing Impact',cp:1,who:'own',ref:'15.06',t:'Nach dem Angriff eines MONSTER/VEHICLE: W6 in Höhe seiner T. Jede 1 = tödliche Wunde für dich, jede 5+ = für den Gegner (max. 6).'},
+ ingress:{n:'Rapid Ingress',cp:1,who:'opp',ref:'15.07',t:'Eine deiner Einheiten aus der Reserve kommt jetzt an. Nicht in Runde 1.'},
+ overwatch:{n:'Fire Overwatch',cp:1,who:'opp',ref:'15.08',t:'Eine deiner Einheiten (nicht im Nahkampf) schießt auf ein sichtbares Ziel ≤ 24". Sie trifft nur auf eine unmodifizierte 6, keine Wiederholungswürfe.'},
+ smoke:{n:'Smokescreen',cp:1,who:'opp',ref:'15.10',t:'Eine SMOKE-Einheit und alles, was sie verdeckt, hat in dieser Schussphase Deckung.'},
+ heroic:{n:'Heroic Intervention',cp:1,who:'opp',ref:'15.11',t:'Eine deiner Einheiten ≤ 12" vom Gegner, nicht im Nahkampf, greift an – nur gegen Einheiten, die gerade angegriffen haben.'},
+ counter:{n:'Counteroffensive',cp:2,who:'opp',ref:'15.12',t:'Direkt nachdem eine gegnerische Einheit zugeschlagen hat: eine deiner Einheiten kämpft als Nächstes.'}
+};
+const S={pts:1000,first:null,round:1,turn:null,ti:0,phase:'command',step:0,
+ side:{teal:{name:'Türkis',cp:0,vp:0,obj:0,used:{},brave:false,moved:0,shot:0},red:{name:'Rot',cp:0,vp:0,obj:0,used:{},brave:false,moved:0,shot:0}},
+ flash:{},log:'Bereit.',rot:!matchMedia('(max-width:820px)').matches,drawer:{},fight:null};
 
-/* ---------- Spielablauf ---------- */
-function enterPhase(p){
-  S.phase=p;S.sel={teal:null,red:null};
-  if(p==='command'){S.side.teal.cp++;S.side.red.cp++;log('Beide Spieler erhalten 1 CP.');
-    S.units.forEach(u=>{u.t={}});mine(S.turn).forEach(u=>{u.bsTested=false});}
-  if(p==='fight'){S.units.forEach(u=>u.fought=false);S.fightPicker=S.turn;}
+/* ---------- Schritte je Phase: who 'act' | 'opp' | 'both' ---------- */
+function steps(){const P=S.phase,R=S.round;
+ if(P==='command')return[
+  {who:'act',title:'Battle-shock-Tests',body:()=>`<p>Beide Spieler haben gerade <b>1 Kommandopunkt</b> bekommen.</p><p>Teste jetzt jede deiner Einheiten, die <b>schon geschockt</b> ist oder <b>auf bzw. unter halber Stärke</b> steht: 2W6 würfeln, mindestens den Ld-Wert schaffen.</p><ul><li>Bestanden: Die Einheit ist (wieder) normal.</li><li>Nicht bestanden: OC wird „–“, keine Stratagems auf sie, keine Actions.</li></ul>`,strat:['brave','reroll'],ref:'08.03, 01.07'},
+  {who:'act',title:'Kommandofähigkeiten',body:()=>`<p>Nutze jetzt Fähigkeiten deiner Einheiten, die „in der Kommandophase“ wirken. Prüft danach, ob eure Mission am Ende der Kommandophase etwas wertet.</p>`,ref:'08.04, 08.05'}];
+ if(P==='movement')return[
+  {who:'act',title:'Einheiten bewegen',body:s=>`<p>Wähle jede deiner Einheiten <b>einmal</b>:</p><ul><li><b>Normal:</b> bis zum M-Wert.</li><li><b>Vorstoß (Advance):</b> M + W6. Danach kein Angriff, nur Sturmwaffen.</li><li><b>Zurückweichen:</b> nur aus dem Nahkampf. Danach kein Schießen, kein Angriff.</li><li><b>Stehen bleiben.</b></li></ul>${R>=2?'<p class="note">Reserven dürfen jetzt ankommen: ≤ 6" vom Spielfeldrand, mehr als 8" von Gegnern'+(R<3?', nicht in der gegnerischen Aufstellungszone':'')+'.</p>':''}<p class="ref">Nach jeder Bewegung: jedes Modell ≤ 2" zu einem und ≤ 9" zu allen Modellen seiner Einheit.</p><div class="cnt">Einheiten bewegt: <b>${S.side[s].moved}</b><button class="btn" data-x="moved">+1 Einheit fertig</button></div>`,strat:['reroll'],ref:'09, 03.03, 20.04'},
+  {who:'opp',title:'Willst du reagieren?',ask:true,opts:R>=2?['overwatch','ingress']:['overwatch'],body:()=>`<p>Der Gegner hat seine Bewegungsphase beendet. Du darfst jetzt mit Feuerschutz auf eine seiner Einheiten schießen${R>=2?' oder eine Einheit aus der Reserve holen':''}.</p>`}];
+ if(P==='shooting')return[
+  {who:'opp',title:'Rauchwand legen?',ask:true,opts:['smoke'],body:()=>`<p>Gleich schießt der Gegner. Hast du eine Einheit mit dem Keyword SMOKE, kann sie jetzt Deckung schaffen.</p>`},
+  {who:'act',title:'Einheiten schießen',body:s=>`<p>Wähle eine Einheit, dann Ziele. Ziele müssen <b>sichtbar</b>, <b>in Reichweite</b> und <b>nicht im Nahkampf</b> sein.</p><div class="seq"><span>Treffen</span><span>Verwunden</span><span>Retten</span><span>Schaden</span></div><ul><li><b>Treffen:</b> ≥ BS. Eine 1 verfehlt immer, eine 6 ist kritisch.</li><li><b>Deckung</b> beim Ziel: BS 1 schlechter.</li><li><b>Verwunden:</b> siehe Tabelle. Eine 6 ist kritisch.</li><li><b>Retten:</b> Wurf + AP ≥ Sv oder ≥ unverwundbarer Rettungswurf. Eine 1 scheitert immer.</li></ul><div class="tbl"><span>Stärke mindestens doppelter Widerstand</span><b>2+</b><span>Stärke größer</span><b>3+</b><span>gleich</span><b>4+</b><span>Stärke kleiner</span><b>5+</b><span>Stärke höchstens halber Widerstand</span><b>6+</b></div><div class="cnt">Einheiten fertig: <b>${S.side[s].shot}</b><button class="btn" data-x="shot">+1 Einheit fertig</button></div>`,strat:['expl','reroll'],ref:'10, 04, 05, 13.08'}];
+ if(P==='charge')return[
+  {who:'act',title:'Angriffe',body:()=>`<p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p><ul><li>Ziele ansagen, dann <b>2W6</b> würfeln: so viele Zoll darf sie laufen.</li><li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li><li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li></ul>`,strat:['reroll','crush'],ref:'11, 15.06'},
+  {who:'opp',title:'Gegenangriff?',ask:true,opts:['heroic'],body:()=>`<p>Die Angriffsphase des Gegners ist vorbei. Steht eine deiner Einheiten ≤ 12" von einem Gegner und ist nicht im Nahkampf, darf sie jetzt selbst angreifen.</p>`}];
+ if(P==='fight')return[
+  {who:'both',title:'Heranrücken',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit im Nahkampf oder die angegriffen hat, darf bis zu <b>3"</b> näher an den nächsten Gegner (Pile-in). Modelle in Basekontakt bleiben stehen.</p>`,ref:'12.02–12.03'},
+  {who:'both',title:'Zuschlagen',fight:true,ref:'12.04'},
+  {who:'both',title:'Konsolidieren',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit, die kämpfen durfte, rückt bis zu <b>3"</b> nach:</p><ul><li>noch im Nahkampf: näher an den nächsten Gegner,</li><li>sonst Gegner ≤ 3": in den Nahkampf mit ihm (er darf zurückschlagen, falls er noch nicht gekämpft hat),</li><li>sonst Missionsziel ≤ 3": in dessen Reichweite.</li></ul>`,ref:'12.07–12.08'}];
+ return[
+  {who:'act',title:'Zug abschließen',body:()=>`<ul><li><b>Kohärenz prüfen:</b> Einheiten, deren Modelle zu weit auseinander stehen, verlieren Modelle, bis es wieder passt.</li><li><b>Mission werten:</b> Ziele und Siegpunkte links eintragen.</li></ul>`,ref:'07.02, 03.03'}];
 }
-function endTurn(){
-  if(S.ti===0){S.ti=1;S.turn=other(S.first);enterPhase('command');return}
-  // Ende der Battle Round
-  if(S.round===3){S.units.filter(u=>u.reserve&&alive(u)).forEach(u=>{u.models=0;log(u.name+' kam nicht aus der Reserve und gilt als zerstört (20.04).')})}
-  if(S.round>=5){gameOver();return}
-  S.round++;S.ti=0;S.turn=S.first;enterPhase('command');
-}
-function advancePhase(){
-  const i=PH.indexOf(S.phase);
-  if(S.phase==='movement'&&!S.react){
-    mine(S.turn).filter(u=>onField(u)&&!u.t.mv).forEach(u=>u.t.mv='stationary');
-    const o=other(S.turn);const opts=[];
-    if(S.side[o].cp>=1&&mine(o).some(u=>onField(u)&&!u.engaged.length))opts.push('overwatch');
-    if(S.round>1&&S.side[o].cp>=1&&mine(o).some(u=>u.reserve&&alive(u)))opts.push('ingress');
-    if(opts.length){S.react={side:o,when:'endMove',opts};return render()}
-  }
-  if(S.phase==='charge'&&!S.react){
-    const o=other(S.turn);
-    if(S.side[o].cp>=1&&mine(o).some(u=>onField(u)&&!u.engaged.length)){S.react={side:o,when:'endCharge',opts:['heroic']};return render()}
-  }
-  S.react=null;
-  if(S.phase==='end'){endTurn()}else enterPhase(PH[i+1]);
-  render();
-}
-function gameOver(){
-  const a=S.side.teal,b=S.side.red;
-  const w=a.vp===b.vp?'Unentschieden':(a.vp>b.vp?'Türkis gewinnt':'Rot gewinnt');
-  $('#overin').innerHTML=`<h1>${w}</h1><p>Nach 5 Runden: Türkis ${a.vp} Siegpunkte, Rot ${b.vp} Siegpunkte.</p><p class="small">Ihr habt alle Phasen einmal durchgespielt. Beim nächsten Spiel kommen eure echten Armeelisten und eine Mission dazu.</p><button class="go" id="again">Neues Spiel</button>`;
-  $('#over').style.display='grid';
-}
+const cur=()=>steps()[S.step];
+const stepSides=st=>st.who==='act'?[S.turn]:st.who==='opp'?[other(S.turn)]:[S.turn,other(S.turn)];
 
-/* ---------- Was darf eine Einheit gerade? ---------- */
-function actionsFor(u){
-  const P=S.phase,act=u.side===S.turn,a=[];
-  if(!alive(u))return {txt:'Diese Einheit ist zerstört.',a};
-  if(P==='command'){
-    if(act&&onField(u)&&(u.shock||half(u))&&!u.bsTested){
-      a.push(['bs','Battle-shock testen','2W6 ≥ '+u.Ld]);
-      if(S.side[u.side].cp>=1&&!S.side[u.side].braveUsed)a.push(['brave','Insane Bravery','1 CP, Test gelingt automatisch, 1× pro Schlacht']);
-      return {txt:(u.shock?'Diese Einheit ist geschockt.':'Diese Einheit steht auf oder unter halber Stärke.')+' Sie muss einen Battle-shock-Test machen.',a};
-    }
-    return {txt:act?'Diese Einheit muss in dieser Phase nichts tun.':'In der Kommandophase des Gegners hast du nichts zu tun.',a};
-  }
-  if(P==='movement'){
-    if(!act)return {txt:'Der Gegner bewegt sich gerade.',a};
-    if(u.t.mv)return {txt:'Bewegt: '+({stationary:'stehen geblieben',normal:'normale Bewegung',advance:'gerannt ('+u.t.adv+'")',fallback:'zurückgewichen',ingress:'aus der Reserve angekommen'})[u.t.mv]+'.',a};
-    if(u.reserve){
-      if(S.round<2)return {txt:'Reserven kommen frühestens in Runde 2 an (20.03).',a};
-      a.push(['ingress','Aus der Reserve ankommen',u.deep?'Deep Strike: überall, mehr als 8" von Gegnern':'innerhalb 6" vom Spielfeldrand, mehr als 8" von Gegnern']);
-      a.push(['stay','In Reserve bleiben','']);
-      return {txt:'Diese Einheit wartet in der Reserve.'+(S.round===3?' Achtung: Kommt sie diese Runde nicht an, ist sie am Rundenende zerstört.':''),a};
-    }
-    if(u.engaged.length){a.push(['fallback','Zurückweichen','bis '+u.M+'", danach kein Schießen, kein Angriff']);a.push(['stay','Stehen bleiben','im Nahkampf bleiben']);return {txt:'Diese Einheit steckt im Nahkampf. Sie darf sich nur zurückziehen.',a}}
-    a.push(['normal','Normal bewegen','bis '+u.M+'"']);a.push(['advance','Rennen (Advance)',u.M+'" + W6, danach kein Angriff']);a.push(['stay','Stehen bleiben','']);
-    return {txt:'Wie bewegt sich diese Einheit?',a};
-  }
-  if(P==='shooting'){
-    if(!act)return {txt:'Der Gegner schießt gerade.',a};
-    if(u.reserve)return {txt:'Einheiten in der Reserve schießen nicht.',a};
-    if(u.t.shot)return {txt:'Hat in dieser Phase schon geschossen.',a};
-    if(u.t.mv==='fallback')return {txt:'Wer zurückgewichen ist, darf diesen Zug nicht schießen (09.07).',a};
-    const r=u.wp.filter(w=>w.r>0);
-    if(u.engaged.length){if(r.some(w=>ab(w,'CLOSE-QUARTERS'))){a.push(['shoot','Schießen (Nahdistanz)','nur Pistolen, nur auf Gegner im Nahkampf'])}
-      else return {txt:'Im Nahkampf darf sie nur mit Pistolen schießen – sie hat keine.',a};}
-    else if(u.t.mv==='advance'){if(r.some(w=>ab(w,'ASSAULT')))a.push(['shoot','Schießen (Sturm)','nach dem Rennen nur Sturmwaffen']);else return {txt:'Nach dem Rennen dürfen nur Sturmwaffen schießen – diese Einheit hat keine.',a};}
-    else a.push(['shoot','Schießen','']);
-    if(u.kw.includes('GRENADES')||u.kw.includes('EXPLOSIVES')){if(u.t.mv!=='advance'&&!u.engaged.length&&S.side[u.side].cp>=1)a.push(['explosives','Granaten (Explosives)','1 CP: 6W6, jede 4+ = 1 tödliche Wunde, Ziel ≤ 8"'])}
-    a.push(['skip','Nicht schießen','']);
-    return {txt:'Wähle Waffe und Ziel. Das Ziel muss sichtbar und in Reichweite sein.',a};
-  }
-  if(P==='charge'){
-    if(!act)return {txt:'Der Gegner greift gerade an.',a};
-    if(u.reserve)return {txt:'Einheiten in der Reserve greifen nicht an.',a};
-    if(u.t.ch)return {txt:u.t.ch==='ok'?'Angriff geglückt – schlägt im Nahkampf zuerst zu.':'Angriff gescheitert oder ausgelassen.',a};
-    if(u.engaged.length)return {txt:'Schon im Nahkampf – kein neuer Angriff nötig.',a};
-    if(u.t.mv==='advance'||u.t.mv==='fallback')return {txt:'Wer gerannt oder zurückgewichen ist, darf diesen Zug nicht angreifen (11.02).',a};
-    if(u.t.mv==='ingress')return {txt:'Gerade aus der Reserve angekommen: bis zur nächsten Angriffsphase keine weitere Bewegung – Angriff ist aber erlaubt.',a:[['charge','Angriff ansagen','2W6 Zoll, Gegner muss ≤ 12" sein'],['nocharge','Nicht angreifen','']]};
-    a.push(['charge','Angriff ansagen','2W6 Zoll, Gegner muss ≤ 12" sein']);a.push(['nocharge','Nicht angreifen','']);
-    return {txt:'Ist ein Gegner innerhalb von 12"? Dann darf diese Einheit angreifen.',a};
-  }
-  if(P==='fight'){
-    const el=fightEligible(u);
-    if(!el)return {txt:'Nicht im Nahkampf.',a};
-    if(u.fought)return {txt:'Hat in dieser Phase schon gekämpft.',a};
-    const pk=fightPicker();
-    if(pk.side!==u.side)return {txt:pk.side?('Gerade wählt '+S.side[pk.side].name+' eine Einheit.'):'Alle Kämpfe sind erledigt.',a};
-    if(pk.ff&&!u.t.ff)return {txt:'Zuerst kämpfen Einheiten, die diesen Zug angegriffen haben (Fights First).',a};
-    a.push(['fight','Kämpfen',u.engaged.length?'Pile-in bis 3", dann zuschlagen':'Overrun: erst 3" heranrücken, dann zuschlagen']);
-    return {txt:'Diese Einheit ist dran.',a};
-  }
-  if(P==='end')return {txt:'Prüft die Kohärenz dieser Einheit (2" / 9").',a};
-  return {txt:'',a};
-}
-function fightEligible(u){return onField(u)&&(u.engaged.length>0||u.t.ch==='ok')}
-function fightPicker(){
-  const left=s=>mine(s).filter(u=>fightEligible(u)&&!u.fought);
-  const ffLeft=s=>left(s).filter(u=>u.t.ff);
-  const ff=ffLeft('teal').length+ffLeft('red').length>0;
-  const cand=s=>ff?ffLeft(s):left(s);
-  let p=S.fightPicker;if(!cand(p).length)p=other(p);
-  if(!cand(p).length)return {side:null,ff};
-  return {side:p,ff};
-}
+/* ---------- Ablauf ---------- */
+function canUse(side,k){const sd=S.side[side],s=ST[k];
+ if(sd.used[k])return 'diese Phase schon genutzt';
+ if(k==='brave'&&sd.brave)return 'nur einmal pro Schlacht';
+ if(sd.cp<s.cp)return 'zu wenig CP';
+ if(s.who==='own'&&side!==S.turn)return 'nur im eigenen Zug';
+ if(s.who==='opp'&&side===S.turn)return 'nur im Zug des Gegners';
+ return '';}
+const usableOpts=st=>st.opts.filter(k=>!canUse(other(S.turn),k));
+function enterPhase(p){S.phase=p;S.step=0;S.flash={};
+ for(const k of['teal','red'])S.side[k].used={};
+ if(p==='command'){S.side.teal.cp++;S.side.red.cp++;S.side[S.turn].moved=0;S.side[S.turn].shot=0;S.log='Beide Spieler erhalten 1 CP.'}
+ if(p==='fight')S.fight={picker:S.turn,stage:'ff',ffDone:{},done:{},counter:null};
+ skipEmpty();}
+function skipEmpty(){const st=cur();if(st&&st.ask&&!usableOpts(st).length){S.step++;if(S.step>=steps().length)nextPhase();else skipEmpty()}}
+function nextStep(){S.flash={};S.step++;if(S.step>=steps().length)nextPhase();else skipEmpty();render()}
+function nextPhase(){const i=PH.indexOf(S.phase);
+ if(S.phase!=='end'){enterPhase(PH[i+1]);return}
+ if(S.ti===0){S.ti=1;S.turn=other(S.first);enterPhase('command');return}
+ if(S.round>=5){gameOver();return}
+ S.round++;S.ti=0;S.turn=S.first;enterPhase('command');}
+function useStrat(side,k,extra){const sd=S.side[side],c=ST[k].cp+(extra||0);
+ if(canUse(side,k)||sd.cp<c)return;sd.cp-=c;sd.used[k]=true;if(k==='brave')sd.brave=true;
+ S.log=sd.name+': '+ST[k].n+' ('+c+' CP)';S.flash[side]='<b>'+ST[k].n+'</b> eingesetzt. '+ST[k].t+(k==='overwatch'?' Würfelt den Beschuss jetzt aus, dann geht es weiter.':'');}
+function gameOver(){const a=S.side.teal,b=S.side.red;
+ const w=a.vp===b.vp?'Unentschieden':(a.vp>b.vp?'Türkis gewinnt':'Rot gewinnt');
+ $('#overin').innerHTML=`<h1>${w}</h1><p>Nach 5 Runden: Türkis ${a.vp} Siegpunkte, Rot ${b.vp} Siegpunkte.</p><button class="go" id="again">Neues Spiel</button>`;$('#over').style.display='block';}
 
-/* ---------- Aktionen ---------- */
-function doAct(side,k,uid){
-  const u=U(uid),sd=S.side[side];
-  if(k==='bs'){const r=d6()+d6();u.bsTested=true;const ok=r>=u.Ld;u.shock=!ok;S.flash={side,txt:'Gewürfelt: '+r+(ok?' – bestanden.':' – nicht geschafft. Die Einheit ist geschockt: OC wird „–“, keine Stratagems, keine Actions.')};log(u.name+': Battle-shock '+r+(ok?' bestanden':' – geschockt'))}
-  if(k==='brave'){sd.cp--;sd.braveUsed=true;u.bsTested=true;u.shock=false;log(u.name+': Insane Bravery (1 CP) – Test automatisch bestanden.')}
-  if(k==='normal'){u.t.mv='normal';log(u.name+' bewegt sich bis '+u.M+'".')}
-  if(k==='advance'){const r=d6();u.t.mv='advance';u.t.adv=u.M+r;S.flash={side,txt:'Gewürfelt: '+r+'. '+u.name+' darf bis '+(u.M+r)+'" weit laufen.'};log(u.name+' rennt '+(u.M+r)+'".')}
-  if(k==='fallback'){u.t.mv='fallback';u.engaged.forEach(id=>{const e=U(id);e.engaged=e.engaged.filter(x=>x!==u.id)});u.engaged=[];log(u.name+' weicht zurück.')}
-  if(k==='stay'){u.t.mv='stationary';log(u.name+' bleibt stehen.')}
-  if(k==='ingress'){u.reserve=false;u.t.mv='ingress';log(u.name+' kommt aus der Reserve an.')}
-  if(k==='skip'){u.t.shot=true}
-  if(k==='nocharge'){u.t.ch='no'}
-  if(k==='shoot'||k==='fight')S.modal[side]={type:'atk',mode:k,uid,step:'setup',wi:null,tid:null,cover:false,halfR:false,still:false,res:[]};
-  if(k==='explosives')S.modal[side]={type:'expl',uid,tid:null,dice:null};
-  if(k==='charge')S.modal[side]={type:'charge',uid,roll:null,tid:null};
-  render();
-}
-
-/* ---------- Angriffs-Assistent ---------- */
-function weaponsFor(m){const u=U(m.uid);
-  if(m.mode==='fight')return u.wp.filter(w=>w.r===0);
-  let r=u.wp.filter(w=>w.r>0);
-  if(m.mode==='snap')return r;
-  if(u.engaged.length)return r.filter(w=>ab(w,'CLOSE-QUARTERS'));
-  if(u.t.mv==='advance')return r.filter(w=>ab(w,'ASSAULT'));
-  return r;}
-function targetsFor(m){const u=U(m.uid),en=S.units.filter(e=>e.side!==u.side&&onField(e));
-  if(m.mode==='fight')return en.filter(e=>u.engaged.includes(e.id));
-  if(m.mode==='snap')return en.filter(e=>!e.engaged.length);
-  if(u.engaged.length)return en.filter(e=>u.engaged.includes(e.id));
-  return en.filter(e=>!e.engaged.length);}
-function calc(m){const u=U(m.uid),w=weaponsFor(m)[m.wi],t=U(m.tid);
-  const n=u.models*(w.cnt||1);let A=n*w.a;
-  const rf=ab(w,'RAPID FIRE');if(rf&&m.halfR)A+=n*(+rf.split(' ')[2]);
-  let hit=w.sk+(m.cover&&w.r>0?1:0)-(ab(w,'HEAVY')&&m.still&&S.phase==='shooting'?1:0);
-  if(m.mode==='snap')hit=6;
-  hit=Math.min(Math.max(hit,2),6);
-  const wn=woundNeed(w.s,t.T);let sv=t.Sv-w.ap;if(t.Inv&&t.Inv<sv)sv=t.Inv;
-  return {u,w,t,A,hit,wn,sv};}
-function rollStep(m,need,count,critOn6){const dice=[];for(let i=0;i<count;i++)dice.push(d6());
-  let s=0,c=0;dice.forEach(v=>{if(v===1)return;if(v===6&&critOn6){c++;s++}else if(v>=need)s++});
-  m.dice=dice;m.need=need;m.succ=s;m.crit=c;}
-function applyDamage(t,n,D){let lost=0;
-  for(let i=0;i<n&&t.models>0;i++){t.curW-=Math.min(D,t.curW);if(t.curW<=0){t.models--;lost++;t.curW=t.W}}
-  if(t.models<=0){t.models=0;S.units.forEach(x=>x.engaged=x.engaged.filter(id=>id!==t.id));t.engaged=[]}
-  return lost;}
-function finishAtk(side){const m=S.modal[side],u=U(m.uid);
-  if(m.mode==='shoot')u.t.shot=true;if(m.mode==='fight'){u.fought=true;S.fightPicker=other(u.side)}if(m.mode==='snap')u.t.snap=true;
-  S.modal[side]=null;render();}
+/* ---------- Nahkampf-Reihenfolge (12.04) ---------- */
+const fightOver=()=>S.fight.done.teal&&S.fight.done.red;
+function fightHtml(side){const F=S.fight,o=other(side);
+ if(fightOver())return `<p>Alle Einheiten haben gekämpft. Weiter mit Konsolidieren.</p>`;
+ let h=`<div class="seq"><span class="${F.stage==='ff'?'on':'ok'}">${F.stage==='ff'?'':'✓ '}Fights First</span><span class="${F.stage==='rest'?'on':''}">Übrige Kämpfe</span></div><p class="ref">${F.stage==='ff'?'Zuerst kämpfen Einheiten mit Fights First – vor allem die, die diesen Zug angegriffen haben. Die Spieler wechseln sich ab, der Spieler am Zug beginnt.':'Jetzt kämpfen abwechselnd alle übrigen Einheiten, die im Nahkampf sind.'}</p>`;
+ if(F.counter===side)return h+`<div class="card ask"><h3>Counteroffensive?</h3><p>${S.side[o].name} hat gerade zugeschlagen. Für 2 CP kämpft eine deiner Einheiten als Nächstes.</p><div class="acts"><button class="btn pc" data-f="co">Ja, 2 CP<small>meine Einheit ist sofort dran</small></button><button class="btn pri" data-f="nco">Nein</button></div></div>`;
+ if(F.counter)return h+`<div class="wait">${S.side[F.counter].name} überlegt, ob er mit Counteroffensive antwortet.</div>`;
+ if(side!==F.picker)return h+`<div class="wait">${S.side[F.picker].name} wählt gerade eine Einheit und schlägt zu.</div>`;
+ return h+`<div class="card ask"><h3>Du bist dran</h3><p>Wähle eine deiner Einheiten${F.stage==='ff'?' mit Fights First':''}, die im Nahkampf ist, und schlag zu: Nahkampfwaffe wählen, treffen (WS), verwunden, der Gegner rettet.</p><div class="acts"><button class="btn pc" data-f="hit">Einheit hat zugeschlagen</button><button class="btn" data-f="none">${F.stage==='ff'?'Keine Fights-First-Einheit mehr':'Keine Einheit mehr'}</button></div><div class="acts">${stratBtn(side,'epic')}</div></div>`;}
+function fightAct(side,k){const F=S.fight,o=other(side);
+ const oDone=()=>F.stage==='ff'?F.ffDone[o]:F.done[o];
+ if(k==='hit'){S.log=S.side[side].name+' hat zugeschlagen.';
+   if(side===S.turn&&!canUse(o,'counter'))F.counter=o;
+   if(!oDone())F.picker=o}
+ if(k==='none'){
+   if(F.stage==='ff'){F.ffDone[side]=true;if(F.ffDone[o]){F.stage='rest';F.picker=side}else F.picker=o}
+   else{F.done[side]=true;if(!F.done[o])F.picker=o}}
+ if(k==='co'){useStrat(side,'counter');F.counter=null;F.picker=side}
+ if(k==='nco'){F.counter=null}
+ render();}
 
 /* ---------- Darstellung ---------- */
-function pips(v,cls){const pat={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
-  return `<span class="d ${cls}" aria-label="${v}">${[...Array(9)].map((_,k)=>`<i style="${pat.includes(k)?'':'opacity:0'}"></i>`).join('')}</span>`}
-function diceRow(m,mode){return `<div class="dice">${m.dice.map(v=>{let c='n';if(v!==1){if(v===6&&mode!=='save')c='c';else if(v>=m.need)c='s'}return pips(v,c)}).join('')}</div>`}
-function counter(label,val,key){return `<div class="cnt"><span>${label}</span><button data-cnt="${key}" data-d="-1" aria-label="weniger">−</button><b>${val}</b><button data-cnt="${key}" data-d="1" aria-label="mehr">+</button></div>`}
-
-function modalHtml(side){const m=S.modal[side];if(!m)return'';
-  const u=U(m.uid);const close=`<button class="x" data-m="close" aria-label="Schließen">×</button>`;
-  if(m.type==='charge'){
-    const en=S.units.filter(e=>e.side!==side&&onField(e));
-    let h=`<div class="mh"><h3>${esc(u.name)} greift an</h3>${close}</div>`;
-    if(!en.length)return h+`<p>Keine gegnerische Einheit auf dem Spielfeld.</p><button class="btn pri" data-m="cfail">Schließen</button>`;
-    if(m.roll===null)return h+`<p>Ein Angriff ist erlaubt, wenn mindestens ein Gegner höchstens 12" entfernt ist. Dann würfelt ihr 2W6: so weit darf die Einheit laufen.</p><button class="btn pri" data-m="croll">2W6 würfeln</button>`;
-    h+=`<div class="big"><b>${m.roll}"</b><span>maximale Angriffsdistanz (${m.r1} + ${m.r2})</span></div>`;
-    h+=`<p>Welche gegnerische Einheit ist höchstens ${m.roll}" entfernt? Jedes Modell muss näher heran, und die Einheit muss am Ende in 2" Nahkampfreichweite aller Ziele stehen.</p><div class="pick">${en.map(e=>`<button data-m="ctgt" data-id="${e.id}" class="${m.tid===e.id?'on':''}">${esc(e.name)}</button>`).join('')}</div>`;
-    h+=`<div class="acts"><button class="btn pc" data-m="cok" ${m.tid?'':'disabled'}>Geschafft – im Nahkampf</button><button class="btn" data-m="cfail">Reicht nicht</button></div>`;
-    if(S.side[side].cp>=1&&!m.rerolled)h+=`<button class="btn" data-m="creroll">Command Re-roll <small>1 CP: beide Würfel neu</small></button>`;
-    return h;}
-  if(m.type==='expl'){
-    const en=S.units.filter(e=>e.side!==side&&onField(e)&&!e.engaged.length);
-    let h=`<div class="mh"><h3>Granaten – ${esc(u.name)}</h3>${close}</div><p>Ein Modell wirft auf eine sichtbare Einheit höchstens 8" entfernt, die nicht im Nahkampf ist. Würfelt 6W6: jede 4+ ist eine tödliche Wunde (kein Rettungswurf).</p>`;
-    h+=`<div class="pick">${en.map(e=>`<button data-m="etgt" data-id="${e.id}" class="${m.tid===e.id?'on':''}">${esc(e.name)}</button>`).join('')}</div>`;
-    if(!m.dice)return h+`<button class="btn pri" data-m="eroll" ${m.tid?'':'disabled'}>1 CP ausgeben und 6W6 würfeln</button>`;
-    return h+diceRow({dice:m.dice,need:4},'save')+`<p><b>${m.hits}</b> tödliche Wunden, ${m.lost} Modelle verloren.</p><button class="btn pri" data-m="eclose">Fertig</button>`;}
-  // Angriff
-  const ws=weaponsFor(m),ts=targetsFor(m);
-  const steps=['Waffe & Ziel','Treffen','Verwunden','Retten','Schaden'],si={setup:0,hit:1,wound:2,save:3,done:4}[m.step];
-  let h=`<div class="mh"><h3>${m.mode==='fight'?'Nahkampf':m.mode==='snap'?'Feuerschutz (Snap Shooting)':'Schießen'}: ${esc(u.name)}</h3>${close}</div><div class="steps">${steps.map((s,i)=>`<span class="${i===si?'on':i<si?'ok':''}">${i<si?'✓ ':''}${s}</span>`).join('')}</div>`;
-  if(m.step==='setup'){
-    if(!ws.length||!ts.length)return h+`<p>${!ws.length?'Keine passende Waffe.':'Kein gültiges Ziel: '+(m.mode==='fight'?'kein Gegner in Nahkampfreichweite.':'Ziele dürfen nicht im Nahkampf stecken.')}</p><button class="btn pri" data-m="done">Schließen</button>`;
-    h+=`<p class="ref">${m.mode==='fight'?'Jedes Modell nimmt genau eine Nahkampfwaffe.':'Jede Fernkampfwaffe darf ein eigenes Ziel haben. Wickelt sie nacheinander ab.'}${m.mode==='snap'?' Feuerschutz: nur ein Ziel ≤ 24", trifft nur auf eine 6.':''}</p>`;
-    h+=`<div class="pick">${ws.map((w,i)=>`<button data-m="w" data-i="${i}" class="${m.wi===i?'on':''}">${esc(w.n)}<small>${w.r?w.r+'"':'Nahkampf'} · A${w.a} · ${w.r?'BS':'WS'} ${w.sk}+ · S${w.s} · AP${w.ap} · D${w.d}${w.ab.length?' · '+w.ab.join(', '):''}</small></button>`).join('')}</div>`;
-    h+=`<div class="pick">${ts.map(e=>`<button data-m="t" data-id="${e.id}" class="${m.tid===e.id?'on':''}">Ziel: ${esc(e.name)}<small>${e.models} Modelle · T${e.T} · Sv ${e.Sv}+${e.Inv?' · Inv '+e.Inv+'+':''}</small></button>`).join('')}</div>`;
-    if(m.wi!==null&&m.tid){const w=ws[m.wi];
-      if(w.r>0&&m.mode!=='snap')h+=`<label class="tg"><input type="checkbox" data-m="cover" ${m.cover?'checked':''}> Ziel hat Deckung (alle Modelle im Gelände oder teilweise verdeckt): BS 1 schlechter</label>`;
-      if(ab(w,'RAPID FIRE')&&m.mode!=='snap')h+=`<label class="tg"><input type="checkbox" data-m="halfR" ${m.halfR?'checked':''}> Ziel in halber Reichweite (≤ ${w.r/2}"): ${ab(w,'RAPID FIRE').split(' ')[2]} Attacke(n) extra pro Modell</label>`;
-      if(ab(w,'HEAVY')&&m.mode==='shoot')h+=`<label class="tg"><input type="checkbox" data-m="still" ${m.still?'checked':''}> Kein Modell hat sich mehr als 3" bewegt: +1 auf Treffer</label>`;
-      const c=calc(m);
-      h+=`<div class="need"><div>Treffen auf<b>${c.hit}+</b></div><div>Verwunden auf<b>${c.wn}+</b></div><div>Gegner rettet auf<b>${c.sv>6?'–':c.sv+'+'}</b></div></div><p class="ref">S${c.w.s} gegen T${c.t.T}: ${c.wn===2?'mindestens doppelt so stark':c.wn===3?'stärker':c.wn===4?'gleich stark':c.wn===5?'schwächer':'höchstens halb so stark'} → ${c.wn}+ (05.02).${c.t.Inv&&c.t.Inv===c.sv?' Der Rettungswurf ist unverwundbar, AP zählt nicht.':''}</p>`;
-      h+=`<button class="btn pri" data-m="go">${c.A} Würfel – Trefferwurf</button>`;}
-    return h;}
-  const c=calc(m);
-  if(m.step==='hit'){
-    h+=`<p>${c.A} Würfel. ${m.mode==='snap'?'Nur eine 6 trifft.':'Ab '+c.hit+' trifft.'} Eine 1 verfehlt immer, eine 6 ist ein kritischer Treffer.</p>`;
-    if(m.dice)h+=diceRow(m,'hit');
-    h+=`<div class="acts"><button class="btn pri" data-m="rhit">${m.dice?'Neu würfeln':'App würfelt'}</button></div>`+counter('Treffer:',m.succ??0,'succ');
-    return h+`<button class="btn pc" data-m="next" ${m.succ===undefined?'disabled':''}>Weiter zum Wundwurf</button>`;}
-  if(m.step==='wound'){
-    h+=`<p>${m.hits} Treffer. Verwundet ab ${c.wn}. Eine 6 ist eine kritische Verwundung.</p>`;
-    if(m.dice)h+=diceRow(m,'wound');
-    h+=`<div class="acts"><button class="btn pri" data-m="rwnd">${m.dice?'Neu würfeln':'App würfelt'}</button></div>`+counter('Verwundungen:',m.succ??0,'succ');
-    return h+`<button class="btn pc" data-m="next" ${m.succ===undefined?'disabled':''}>Weiter: Gegner rettet</button>`;}
-  if(m.step==='save'){
-    h+=`<p><b>${S.side[c.t.side].name} würfelt jetzt</b> ${m.wounds} Rettungswürfe. ${c.sv>6?'Gegen diese Waffe gibt es keinen Rettungswurf.':'Gerettet ab '+c.sv+'.'} Eine 1 scheitert immer.</p>`;
-    if(m.dice)h+=diceRow(m,'save');
-    h+=`<div class="acts"><button class="btn pri" data-m="rsav">${m.dice?'Neu würfeln':'App würfelt'}</button></div>`+counter('Gerettet:',m.succ??0,'succ');
-    return h+`<button class="btn pc" data-m="next" ${m.succ===undefined?'disabled':''}>Schaden anwenden</button>`;}
-  if(m.step==='done'){
-    h+=`<div class="big"><b>${m.lost}</b><span>Modell(e) von ${esc(c.t.name)} ausgeschaltet · ${m.unsaved} Attacken mit je ${c.w.d} Schaden</span></div><p class="ref">Schaden wird erst an bereits verwundete Modelle verteilt; überzähliger Schaden eines Treffers verfällt (05.04).</p>`;
-    return h+`<div class="acts">${m.mode==='shoot'&&weaponsFor(m).length>1?'<button class="btn" data-m="again">Weitere Waffe abwickeln</button>':''}<button class="btn pri" data-m="done">Fertig</button></div>`;}
-}
-
-function unitBtn(u,side){
-  const fl=[];const P=S.phase;
-  if(!alive(u))fl.push('<span class="f b">zerstört</span>');
-  else{
-    if(u.reserve)fl.push('<span class="f w">Reserve</span>');
-    if(u.shock)fl.push('<span class="f b">geschockt</span>');
-    else if(onField(u)&&half(u))fl.push('<span class="f">halbe Stärke</span>');
-    if(u.engaged.length)fl.push('<span class="f b">im Nahkampf</span>');
-    if(u.side===S.turn&&u.t.mv&&u.t.mv!=='stationary')fl.push(`<span class="f">${({normal:'bewegt',advance:'gerannt',fallback:'zurückgewichen',ingress:'angekommen'})[u.t.mv]}</span>`);
-    if(u.side===S.turn&&u.t.shot)fl.push('<span class="f">geschossen</span>');
-    if(u.t.ch==='ok')fl.push('<span class="f g">hat angegriffen</span>');
-    if(P==='fight'&&u.fought)fl.push('<span class="f">gekämpft</span>');
-  }
-  const todo=alive(u)&&actionsFor(u).a.length>0&&(u.side===S.turn||P==='fight');
-  const mc=!alive(u)?'–':u.start===1?`${u.curW}/${u.W} LP`:`${u.models}/${u.start}`;
-  return `<button class="u ${S.sel[side]===u.id?'sel':''} ${alive(u)?'':'dead'}" data-sel="${u.id}"><span class="nm">${esc(u.name)}${todo?'<span class="dot" aria-label="muss noch handeln"></span>':''}</span><span class="mc">${mc}</span><span class="fl">${fl.join('')}</span></button>`}
-
-function renderHalf(side){
-  const sd=S.side[side],act=side===S.turn,both=S.phase==='fight';
-  let L=`<div class="col"><div class="plate"><h2>${sd.name} · ${sd.fac}<span class="tag ${act?'on':''}">${act?'am Zug':'wartet'}</span></h2>
-   <div class="res"><div><b>${sd.cp}</b><span>Kommandopunkte</span></div>
-   <div><b>${sd.obj}</b><span>Ziele gehalten</span><span class="st"><button data-st="obj" data-d="-1" aria-label="weniger Ziele">−</button><button data-st="obj" data-d="1" aria-label="mehr Ziele">+</button></span></div>
-   <div><b>${sd.vp}</b><span>Siegpunkte</span><span class="st"><button data-st="vp" data-d="-1" aria-label="weniger Siegpunkte">−</button><button data-st="vp" data-d="1" aria-label="mehr Siegpunkte">+</button></span></div></div>
-   <div class="units">${mine(side).map(u=>unitBtn(u,side)).join('')}</div></div></div>`;
-  let R='<div class="col">';
-  if(S.flash&&S.flash.side===side)R+=`<div class="note">${esc(S.flash.txt)}</div>`;
-  if(S.react&&S.react.side===side){
-    const o=S.react;R+=`<div class="card" style="border-color:var(--pc)"><h3>Du darfst jetzt reagieren</h3>`;
-    if(o.opts.includes('overwatch'))R+=`<p><b>Feuerschutz</b> (Fire Overwatch, 1 CP): Eine eigene Einheit, die nicht im Nahkampf ist, schießt auf eine gegnerische Einheit ≤ 24". Sie trifft nur auf eine 6.</p><div class="acts">${mine(side).filter(u=>onField(u)&&!u.engaged.length).map(u=>`<button class="btn pc" data-r="overwatch" data-id="${u.id}">mit ${esc(u.name)}</button>`).join('')}</div>`;
-    if(o.opts.includes('ingress'))R+=`<p><b>Schnelle Ankunft</b> (Rapid Ingress, 1 CP): Eine Einheit aus der Reserve kommt schon jetzt an.</p><div class="acts">${mine(side).filter(u=>u.reserve&&alive(u)).map(u=>`<button class="btn pc" data-r="ingress" data-id="${u.id}">${esc(u.name)} ankommen lassen</button>`).join('')}</div>`;
-    if(o.opts.includes('heroic'))R+=`<p><b>Heldenhafter Gegenangriff</b> (Heroic Intervention, 1 CP): Eine eigene Einheit ≤ 12" zum Gegner greift ihrerseits an.</p><div class="acts">${mine(side).filter(u=>onField(u)&&!u.engaged.length).map(u=>`<button class="btn pc" data-r="heroic" data-id="${u.id}">mit ${esc(u.name)}</button>`).join('')}</div>`;
-    R+=`<button class="btn pri" data-r="pass">Nicht reagieren – weiter</button><span class="ref">Regeln 15.07, 15.08, 15.11</span></div>`;
-  }
-  const sel=S.sel[side]&&U(S.sel[side]);
-  if(sel){const x=actionsFor(sel);
-    R+=`<div class="card"><h3>${esc(sel.name)}</h3><div class="stats">${[['M',sel.M+'"'],['T',sel.T],['Sv',sel.Sv+'+'],['Inv',sel.Inv?sel.Inv+'+':'–'],['W',sel.W],['Ld',sel.Ld+'+'],['OC',sel.t.shock?'–':sel.OC],['Mod.',sel.models]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>
-    <div class="wp">${sel.wp.map(w=>`<div><b>${esc(w.n)}</b> ${w.r?w.r+'"':'Nahkampf'} · A${w.a} · ${w.r?'BS':'WS'} ${w.sk}+ · S${w.s} · AP${w.ap} · D${w.d}${w.ab.length?' · ['+w.ab.join('] [')+']':''}</div>`).join('')}</div>
-    <p>${esc(x.txt)}</p>${x.a.length?`<div class="acts">${x.a.map(([k,l,s])=>`<button class="btn ${k==='stay'||k==='skip'||k==='nocharge'?'':'pc'}" data-a="${k}" data-id="${sel.id}">${l}${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`:''}</div>`;
-  }
-  if(act||both){const [t,p,r]=HELP[S.phase];
-    if(both&&S.phase==='fight'){const pk=fightPicker();const p2=pk.side?(pk.side===side?'Du bist dran: wähle eine markierte Einheit.':S.side[pk.side].name+' wählt gerade.'):'Alle Kämpfe sind erledigt. Danach darf jede beteiligte Einheit bis zu 3" konsolidieren.';R+=`<div class="note">${p2}</div>`}
-    if(!sel)R+=`<div class="card"><h3>${t}</h3><p>${p}</p><span class="ref">${r}</span><p class="ref">Tippe links eine Einheit an. Ein Punkt zeigt, wer noch etwas tun muss.</p></div>`;
-  }else if(!sel&&!(S.react&&S.react.side===side)){
-    R+=`<div class="wait">${S.side[S.turn].name} ist am Zug: ${PHL[S.phase]}. Du kannst deine Einheiten antippen, um ihre Werte zu sehen.${S.phase==='movement'?'<br><br>Gleich darfst du vielleicht mit Feuerschutz reagieren (1 CP).':''}${S.phase==='charge'?'<br><br>Am Ende der Phase darfst du vielleicht einen Gegenangriff starten (1 CP).':''}</div>`;
-  }
-  R+='</div>';
-  const el=$('#h-'+side);
-  el.innerHTML=L+R+(S.modal[side]?`<div class="modal" role="dialog">${modalHtml(side)}</div>`:'');
-  const narrow=matchMedia('(max-width:820px)').matches;
-  el.classList.toggle('hm',!!S.modal[side]);
-  el.classList.toggle('min',narrow&&!act&&!both&&!S.react&&!S.modal[side]&&S.expanded!==side);
-}
-function phaseLabel(p){return PHN[p]}
-function render(){
-  if(!S.turn)return;
-  $('#app').classList.toggle('rot',S.rot);
-  const i=PH.indexOf(S.phase);
-  const busy=S.modal.teal||S.modal.red;
-  let nx=S.phase==='end'?(S.ti===0?'Zug an '+S.side[other(S.turn)].name:(S.round>=5?'Spiel auswerten':'Runde '+(S.round+1)+' starten')):'Phase beenden';
-  if(S.react)nx='Warte auf '+S.side[S.react.side].name;
-  $('#rail').innerHTML=`<div class="round">Runde<b>${S.round} / 5</b></div>
-   <div class="phases">${PH.map((p,k)=>`<div class="ph ${k<i?'past':k===i?'now':''}" ${k===i?'aria-current="step"':''}>${PHN[p]}</div>`).join('')}</div>
-   <div class="who" style="color:var(--${S.turn})">${S.side[S.turn].name} am Zug<span class="log" title="${esc(S.log)}">${esc(S.log)}</span></div>
-   <button class="tool" id="rotbtn" title="Rote Hälfte drehen" aria-label="Rote Hälfte drehen">⟲</button>
-   <button class="next" id="next" ${S.react||busy?'disabled':''}>${nx}</button>`;
-  renderHalf('red');renderHalf('teal');
-}
+function stratBtn(side,k,cls){const r=canUse(side,k),s=ST[k];return `<button class="btn ${cls||''}" data-s="${k}" ${r?'disabled':''}>${s.n} · ${s.cp} CP<small>${r||s.t}</small></button>`}
+function renderHalf(side){const sd=S.side[side],act=side===S.turn,st=cur(),mine=st&&stepSides(st).includes(side);
+ let L=`<div class="col"><div class="plate"><h2>${sd.name}<span class="tag ${act?'on':''}">${act?'am Zug':'Gegner am Zug'}</span></h2>
+ <div class="res"><div><b>${sd.cp}</b><span>Kommandopunkte</span><span class="st"><button data-v="cp" data-d="-1" aria-label="CP weniger">−</button><button data-v="cp" data-d="1" aria-label="CP mehr">+</button></span></div>
+ <div><b>${sd.obj}</b><span>Ziele gehalten</span><span class="st"><button data-v="obj" data-d="-1" aria-label="weniger Ziele">−</button><button data-v="obj" data-d="1" aria-label="mehr Ziele">+</button></span></div>
+ <div><b>${sd.vp}</b><span>Siegpunkte</span><span class="st"><button data-v="vp" data-d="-1" aria-label="weniger Siegpunkte">−</button><button data-v="vp" data-d="1" aria-label="mehr Siegpunkte">+</button></span></div></div>
+ <button class="btn" data-dr="1">${S.drawer[side]?'Stratagems ausblenden':'Alle Stratagems ansehen'}</button>
+ ${S.drawer[side]?`<div class="strat">${Object.keys(ST).map(k=>{const r=canUse(side,k);return `<button data-s="${k}" ${r?'disabled':''}><b>${ST[k].n}</b><i>${ST[k].cp} CP</i><small>${r?r+' · ':''}${ST[k].t} (${ST[k].ref})</small></button>`}).join('')}</div>`:''}
+ ${Object.keys(sd.used).length?`<p class="usedl">Diese Phase genutzt: ${Object.keys(sd.used).map(k=>ST[k].n).join(', ')}</p>`:''}
+ </div></div>`;
+ let R='<div class="col">';
+ if(S.flash[side])R+=`<div class="note">${S.flash[side]}</div>`;
+ if(st&&mine){
+   R+=`<div class="seq">${steps().map((x,i)=>`<span class="${i===S.step?'on':i<S.step?'ok':''}">${i<S.step?'✓ ':''}${x.ask?'Reaktion':x.title}</span>`).join('')}</div>`;
+   if(st.ask){const opts=usableOpts(st);
+     R+=`<div class="card ask"><h3>${sd.name}, ${st.title.charAt(0).toLowerCase()+st.title.slice(1)}</h3>${st.body(side)}<div class="acts">${opts.map(k=>stratBtn(side,k,'pc')+(k==='heroic'&&sd.cp>=2?`<button class="btn pc" data-s="heroic" data-plus="1">Heroic Intervention „Into the Fray“ · 2 CP<small>Angriffswurf höchstens 6, dafür jedes Ziel ≤ 6" wählbar</small></button>`:'')).join('')}</div><button class="btn pri" data-n="1">Nein, weiter</button><p class="ref">Regeln ${opts.map(k=>ST[k].ref).join(', ')}</p></div>`;}
+   else if(st.fight)R+=`<div class="card"><h3>Zuschlagen</h3>${fightHtml(side)}<span class="ref">Regel 12.04</span></div>`;
+   else R+=`<div class="card"><h3>${st.title}</h3>${st.body(side)}${st.strat&&act?`<div class="acts">${st.strat.map(k=>stratBtn(side,k)).join('')}</div>`:''}<span class="ref">Regeln ${st.ref}</span></div>`;
+ }else if(st){const w=stepSides(st)[0];
+   let t=st.ask?S.side[w].name+' überlegt, ob er reagiert.':S.side[S.turn].name+' ist dran: '+st.title+'.';
+   if(!act&&S.phase==='movement')t+='<br><br>Wenn der Gegner fertig ist, fragt die App dich, ob du mit Feuerschutz schießen willst.';
+   if(!act&&S.phase==='charge')t+='<br><br>Danach fragt die App dich, ob du einen Gegenangriff startest.';
+   if(!act&&S.phase==='shooting')t+='<br><br>Musst du gegen einen Rettungswurf nochmal würfeln? Dafür gibt es den Command Re-roll.';
+   R+=`<div class="wait">${t}</div>`;
+   if(!act)R+=`<div class="acts">${stratBtn(side,'reroll')}</div>`;
+ }
+ R+='</div>';
+ const el=$('#h-'+side);el.innerHTML=L+R;
+ el.classList.toggle('min',matchMedia('(max-width:820px)').matches&&!(st&&mine));}
+function render(){if(!S.turn)return;
+ $('#app').classList.toggle('rot',S.rot);
+ const i=PH.indexOf(S.phase),st=cur();
+ const busy=st&&(st.ask||st.fight&&(S.fight.counter||!fightOver()));
+ let nx=st&&st.ask?'Warte auf '+S.side[other(S.turn)].name:busy?'Nahkampf läuft':'Weiter';
+ if(!busy&&S.step===steps().length-1)nx=S.phase==='end'?(S.ti===0?'Zug an '+S.side[other(S.turn)].name:S.round>=5?'Spiel auswerten':'Runde '+(S.round+1)+' beginnen'):'Weiter: '+PHN[PH[i+1]];
+ $('#rail').innerHTML=`<div class="round">Runde<b>${S.round} / 5</b></div>
+ <div class="phases">${PH.map((p,k)=>`<div class="ph ${k<i?'past':k===i?'now':''}" ${k===i?'aria-current="step"':''}>${PHN[p]}</div>`).join('')}</div>
+ <div class="who" style="color:var(--${S.turn})">${S.side[S.turn].name} am Zug<span>${S.log}</span></div>
+ <button class="tool" id="rotbtn" title="Obere Hälfte drehen" aria-label="Obere Hälfte drehen">⟲</button>
+ <button class="next" id="next" ${busy?'disabled':''}>${nx}</button>`;
+ renderHalf('red');renderHalf('teal');}
 
 /* ---------- Ereignisse ---------- */
-document.addEventListener('click',e=>{
-  const b=e.target.closest('button,input');if(!b)return;
-  const halfEl=b.closest('.half');const side=halfEl?(halfEl.id==='h-red'?'red':'teal'):null;
-  if(b.id==='next'){S.flash=null;advancePhase();return}
-  if(b.id==='rotbtn'){S.rot=!S.rot;render();return}
-  if(b.id==='again'){location.reload();return}
-  if(b.dataset.sel){S.sel[side]=S.sel[side]===b.dataset.sel?null:b.dataset.sel;S.flash=null;S.expanded=side;render();return}
-  if(b.dataset.st){const sd=S.side[side];sd[b.dataset.st]=Math.max(0,sd[b.dataset.st]+(+b.dataset.d));render();return}
-  if(b.dataset.a){S.flash=null;doAct(side,b.dataset.a,b.dataset.id);return}
-  if(b.dataset.r){const r=b.dataset.r,sd=S.side[side];
-    if(r==='pass'){S.react=null;S.flash=null;advancePhase();return}
-    sd.cp--;const u=U(b.dataset.id);
-    if(r==='overwatch'){log(sd.name+': Feuerschutz mit '+u.name+' (1 CP).');S.modal[side]={type:'atk',mode:'snap',uid:u.id,step:'setup',wi:null,tid:null,cover:false,halfR:false,still:false}}
-    if(r==='ingress'){u.reserve=false;log(sd.name+': '+u.name+' kommt per Rapid Ingress an (1 CP).')}
-    if(r==='heroic'){log(sd.name+': Heroic Intervention mit '+u.name+' (1 CP).');S.modal[side]={type:'charge',uid:u.id,roll:null,tid:null,heroic:true}}
-    S.react.opts=[];render();return}
-  if(b.dataset.cnt){const m=S.modal[side];m.succ=Math.max(0,(m.succ||0)+(+b.dataset.d));render();return}
-  if(b.dataset.m&&side){const m=S.modal[side],k=b.dataset.m;
-    if(k==='close'){S.modal[side]=null;render();return}
-    if(m.type==='charge'){const u=U(m.uid);
-      if(k==='croll'||k==='creroll'){if(k==='creroll'){S.side[side].cp--;m.rerolled=true;log('Command Re-roll auf den Angriffswurf (1 CP).')}m.r1=d6();m.r2=d6();m.roll=m.r1+m.r2;if(m.heroic)m.roll=Math.min(m.roll,6)}
-      if(k==='ctgt')m.tid=b.dataset.id;
-      if(k==='cok'){const t=U(m.tid);u.engaged.push(t.id);t.engaged.push(u.id);u.t.ch='ok';u.t.ff=true;log(u.name+' greift '+t.name+' an ('+m.roll+'").');S.modal[side]=null}
-      if(k==='cfail'){u.t.ch='no';log(u.name+': Angriff gescheitert.');S.modal[side]=null}
-      render();return}
-    if(m.type==='expl'){
-      if(k==='etgt')m.tid=b.dataset.id;
-      if(k==='eroll'){S.side[side].cp--;m.dice=[...Array(6)].map(d6);m.hits=m.dice.filter(v=>v>=4).length;const t=U(m.tid);
-        let lost=0;for(let i=0;i<m.hits&&t.models>0;i++){t.curW--;if(t.curW<=0){t.models--;lost++;t.curW=t.W}}if(t.models<=0){t.models=0;S.units.forEach(x=>x.engaged=x.engaged.filter(id=>id!==t.id))}
-        m.lost=lost;U(m.uid).t.shot=true;log(U(m.uid).name+': Granaten, '+m.hits+' tödliche Wunden.')}
-      if(k==='eclose')S.modal[side]=null;
-      render();return}
-    if(k==='w'){m.wi=+b.dataset.i}
-    if(k==='t'){m.tid=b.dataset.id}
-    if(k==='cover'||k==='halfR'||k==='still'){m[k]=b.checked}
-    if(k==='go'){m.step='hit';m.dice=null;m.succ=undefined}
-    if(k==='rhit'){const c=calc(m);rollStep(m,c.hit,c.A,m.mode!=='snap')}
-    if(k==='rwnd'){const c=calc(m);rollStep(m,c.wn,m.hits,true)}
-    if(k==='rsav'){const c=calc(m);rollStep(m,c.sv,m.wounds,false);if(c.sv>6){m.succ=0}}
-    if(k==='next'){const c=calc(m);
-      if(m.step==='hit'){m.hits=m.succ;m.step=m.hits?'wound':'done';m.dice=null;m.succ=undefined;if(!m.hits){m.lost=0;m.unsaved=0}}
-      else if(m.step==='wound'){m.wounds=m.succ;m.step=m.wounds?'save':'done';m.dice=null;m.succ=undefined;if(!m.wounds){m.lost=0;m.unsaved=0}}
-      else if(m.step==='save'){m.unsaved=Math.max(0,m.wounds-m.succ);m.lost=applyDamage(c.t,m.unsaved,c.w.d);m.step='done';log(c.u.name+' → '+c.t.name+': '+m.lost+' Modell(e) verloren.')}}
-    if(k==='again'){Object.assign(m,{step:'setup',wi:null,tid:null,dice:null,succ:undefined,cover:false,halfR:false})}
-    if(k==='done'){finishAtk(side);return}
-    render();return}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const h=b.closest('.half'),side=h?(h.id==='h-red'?'red':'teal'):null;
+ if(b.dataset.pts){S.pts=+b.dataset.pts;document.querySelectorAll('#pts button').forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b.dataset.first){S.first=b.dataset.first;document.querySelectorAll('#first button').forEach(x=>x.classList.toggle('on',x===b));$('#start').disabled=false;return}
+ if(b.id==='start'){S.turn=S.first;enterPhase('command');$('#setup').style.display='none';render();return}
+ if(b.id==='again'){location.reload();return}
+ if(b.id==='next'){nextStep();return}
+ if(b.id==='rotbtn'){S.rot=!S.rot;render();return}
+ if(!side)return;
+ if(b.dataset.v){const sd=S.side[side];sd[b.dataset.v]=Math.max(0,sd[b.dataset.v]+(+b.dataset.d));render();return}
+ if(b.dataset.dr){S.drawer[side]=!S.drawer[side];render();return}
+ if(b.dataset.x){S.side[side][b.dataset.x]++;render();return}
+ if(b.dataset.s){useStrat(side,b.dataset.s,+b.dataset.plus||0);const st=cur();
+   if(st&&st.ask&&!usableOpts(st).length){const f=S.flash[side];nextStep();S.flash[side]=f;render();return}render();return}
+ if(b.dataset.n){nextStep();return}
+ if(b.dataset.f){fightAct(side,b.dataset.f);return}
 });
-
-/* Setup */
-$('#pts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pts=+b.dataset.pts;document.querySelectorAll('#pts button').forEach(x=>x.classList.toggle('on',x===b))});
-$('#rolloff').addEventListener('click',()=>{const a=d6(),b=d6();
-  if(a===b){$('#rollres').textContent=`Türkis ${a}, Rot ${b} – Gleichstand, nochmal würfeln.`;return}
-  S.first=a>b?'teal':'red';$('#rollres').innerHTML=`Türkis ${a}, Rot ${b}: <b>${S.side[S.first].name}</b> beginnt jede Runde.`;$('#start').disabled=false});
-$('#start').addEventListener('click',()=>{S.turn=S.first;S.ti=0;enterPhase('command');$('#setup').style.display='none';render()});
 addEventListener('resize',()=>render());
-render();
 }
 </script>
 </body>
