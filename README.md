@@ -6,6 +6,7 @@ Eine App, mit der zwei Spieler ohne Regelkenntnis ein erstes Spiel Warhammer 40.
 
 - **[rules/core-rules-11th-extract.md](rules/core-rules-11th-extract.md)** – Die Grundregeln der 11. Edition als strukturierte Referenz für einen KI-Agenten: alle Phasen, Abläufe, Kennzahlen, Stratagems und Fähigkeiten mit Original-Regelnummern, in eigenen Worten zusammengefasst.
 - **[design/](design/)** – Drei Designkonzepte als HTML-Mockups (Feldhandbuch, Kommandotisch, Würfelpfad).
+- **[demo/index.html](demo/index.html)** – Klickbare Demo von Konzept 2 „Kommandotisch“: Spielaufbau mit 1000/2000 Punkten und Startwurf, fünf Runden mit allen Phasen, Kommandopunkte, Battle-shock, Bewegungsarten, Angriffs-Assistent (treffen, verwunden, retten, Schaden) mit App-Würfeln oder eigenen Würfeln, Charges, Nahkampfreihenfolge mit Fights First, Reaktions-Stratagems (Fire Overwatch, Rapid Ingress, Heroic Intervention), Granaten und Reserven. Die obere Hälfte ist für den gegenübersitzenden Spieler gedreht; auf dem Handy werden die Hälften untereinander angezeigt. Die Armeen sind Beispielwerte.
 
 ## Noch offen
 
