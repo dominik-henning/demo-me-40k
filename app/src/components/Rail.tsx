@@ -1,5 +1,7 @@
 import { currentStep, isBusy, PHASE_NAME, stepsFor } from '../game/engine';
-import { BATTLE_PHASES, other, type GameState } from '../game/types';
+import { BATTLE_PHASES, other, type GameState, type Phase } from '../game/types';
+
+const PHASES: Phase[] = BATTLE_PHASES;
 import { SIDE_NAME } from './Half';
 
 interface Props {
@@ -23,12 +25,12 @@ function nextLabel(g: GameState): string {
     if (g.ti === 0) return `Zug an ${SIDE_NAME[other(g.turn)]}`;
     return g.round >= g.battleRounds ? 'Spiel auswerten' : `Runde ${g.round + 1} beginnen`;
   }
-  return `Weiter: ${PHASE_NAME[BATTLE_PHASES[BATTLE_PHASES.indexOf(g.phase) + 1]]}`;
+  return `Weiter: ${PHASE_NAME[BATTLE_PHASES[PHASES.indexOf(g.phase) + 1]]}`;
 }
 
 export function Rail({ game, canUndo, onNext, onUndo, onRotate, onMenu }: Props) {
   const pre = game.phase === 'pre';
-  const i = pre ? -1 : BATTLE_PHASES.indexOf(game.phase);
+  const i = PHASES.indexOf(game.phase);
   return (
     <nav className="rail" aria-label="Rundenablauf">
       <div className="round">
