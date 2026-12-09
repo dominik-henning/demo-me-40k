@@ -1,10 +1,11 @@
 import { useEffect, useReducer, useState } from 'react';
-import { newGame, sessionReduce, type Session } from './game/engine';
-import type { Action, Points, Side } from './game/types';
+import { activeSide, newGame, sessionReduce, type Session } from './game/engine';
+import { other, type Action, type Points, type Side } from './game/types';
 import { loadRotate, loadSession, saveRotate, saveSession } from './storage';
 import { useWakeLock } from './useWakeLock';
 import { Half } from './components/Half';
 import { Rail } from './components/Rail';
+import { Opposite } from './components/Opposite';
 import { Setup } from './components/Setup';
 import { GameOver } from './components/GameOver';
 
@@ -33,6 +34,8 @@ export function App() {
   const [sess, dispatch] = useReducer(appReduce, null);
   const [showSetup, setShowSetup] = useState(true);
   const [menu, setMenu] = useState(false);
+  /** Hat der wartende Spieler die Ansicht zu sich geholt? Gilt nur für den Schritt, in dem er es getan hat. */
+  const [peek, setPeek] = useState<string | null>(null);
   const narrow = useNarrow();
   const [rot, setRot] = useState(() => loadRotate(!matchMedia(NARROW).matches));
 
@@ -58,19 +61,26 @@ export function App() {
 
   const g = sess.present;
   const act = (a: Action) => dispatch(a);
+  const auto = activeSide(g);
+  const ctx = `${g.round}-${g.ti}-${g.phase}-${g.step}-${auto}`;
+  const view: Side = peek === ctx ? other(auto) : auto;
+  const flip = rot && !narrow;
+  const swap = () => setPeek(peek === ctx ? null : ctx);
   return (
-    <>
-      <div id="app" className={rot && !narrow ? 'rot' : ''}>
-        <Half game={g} side="red" narrow={narrow} dispatch={act} />
+    <div id="stage" className={`${flip ? 'flip' : ''} ${flip && view === 'red' ? 'up' : ''}`}>
+      <div id="app">
+        <Opposite game={g} side={other(view)} active={auto} flip={flip} onTake={swap} />
+        <Half key={view} game={g} side={view} dispatch={act} />
         <Rail
           game={g}
+          view={view}
+          flip={rot}
           canUndo={sess.past.length > 0}
           onNext={() => dispatch({ type: 'next' })}
           onUndo={() => dispatch({ type: 'undo' })}
           onRotate={() => setRot(!rot)}
           onMenu={() => setMenu(true)}
         />
-        <Half game={g} side="teal" narrow={narrow} dispatch={act} />
       </div>
       {g.over && <GameOver game={g} dispatch={act} onUndo={() => dispatch({ type: 'undo' })} onNew={() => setShowSetup(true)} />}
       {menu && (
@@ -83,6 +93,6 @@ export function App() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

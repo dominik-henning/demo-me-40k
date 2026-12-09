@@ -1,11 +1,15 @@
 import { currentStep, isBusy, PHASE_NAME, stepsFor } from '../game/engine';
-import { BATTLE_PHASES, other, type GameState, type Phase } from '../game/types';
+import { BATTLE_PHASES, other, type GameState, type Phase, type Side } from '../game/types';
 
 const PHASES: Phase[] = BATTLE_PHASES;
 import { SIDE_NAME } from './Half';
 
 interface Props {
   game: GameState;
+  /** Wessen Ansicht gerade groß gezeigt wird. */
+  view: Side;
+  /** Dreht sich der Bildschirm beim Wechsel zum anderen Spieler? */
+  flip: boolean;
   canUndo: boolean;
   onNext: () => void;
   onUndo: () => void;
@@ -13,10 +17,10 @@ interface Props {
   onMenu: () => void;
 }
 
-function nextLabel(g: GameState): string {
+function nextLabel(g: GameState, view: Side): string {
   const st = currentStep(g);
   const busy = isBusy(g);
-  if (st?.ask) return `Warte auf ${SIDE_NAME[other(g.turn)]}`;
+  if (st?.ask) return view === other(g.turn) ? 'Erst antworten' : `Warte auf ${SIDE_NAME[other(g.turn)]}`;
   if (busy) return 'Nahkampf läuft';
   const last = g.step === stepsFor(g).length - 1;
   if (!last) return 'Weiter';
@@ -28,7 +32,7 @@ function nextLabel(g: GameState): string {
   return `Weiter: ${PHASE_NAME[BATTLE_PHASES[PHASES.indexOf(g.phase) + 1]]}`;
 }
 
-export function Rail({ game, canUndo, onNext, onUndo, onRotate, onMenu }: Props) {
+export function Rail({ game, view, flip, canUndo, onNext, onUndo, onRotate, onMenu }: Props) {
   const pre = game.phase === 'pre';
   const i = PHASES.indexOf(game.phase);
   return (
@@ -46,9 +50,9 @@ export function Rail({ game, canUndo, onNext, onUndo, onRotate, onMenu }: Props)
         <span>{game.log}</span>
       </div>
       <button className="tool" onClick={onUndo} disabled={!canUndo} title="Rückgängig" aria-label="Rückgängig">↶</button>
-      <button className="tool" onClick={onRotate} title="Obere Hälfte drehen" aria-label="Obere Hälfte drehen">⟲</button>
+      <button className={`tool ${flip ? 'on' : ''}`} onClick={onRotate} aria-pressed={flip} title="Beim Spielerwechsel drehen" aria-label="Beim Spielerwechsel drehen">⟲</button>
       <button className="tool" onClick={onMenu} title="Menü" aria-label="Menü">☰</button>
-      <button className="next" onClick={onNext} disabled={isBusy(game)}>{nextLabel(game)}</button>
+      <button className="next" onClick={onNext} disabled={isBusy(game)}>{nextLabel(game, view)}</button>
     </nav>
   );
 }

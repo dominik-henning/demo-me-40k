@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canUse, currentStep, isBusy, newGame, reduce, sessionReduce, usableOpts } from './engine';
+import { activeSide, canUse, currentStep, isBusy, newGame, reduce, sessionReduce, usableOpts } from './engine';
 import type { GameState, Side } from './types';
 
 const start = (first: Side = 'teal') => newGame({ pts: 1000, first, missionId: 'freies-spiel' });
@@ -118,4 +118,19 @@ test('Missionen legen die Rundenzahl fest', () => {
   const s = newGame({ pts: 2000, first: 'red', missionId: 'uebungsmission' });
   assert.equal(s.battleRounds, 5);
   assert.equal(newGame({ pts: 1000, first: 'red', missionId: 'gibt-es-nicht' }).missionId, 'freies-spiel');
+});
+
+test('Die Ansicht gehört dem Spieler, der gerade handeln muss', () => {
+  let s = start('teal');
+  assert.equal(activeSide(s), 'teal');
+  s = toPhase(s, 'movement');
+  assert.equal(activeSide(s), 'teal');
+  s = next(s);
+  assert.equal(currentStep(s)!.id, 'mv-react');
+  assert.equal(activeSide(s), 'red');
+  s = toPhase(s, 'fight');
+  while (!currentStep(s)!.fight) s = next(s);
+  assert.equal(activeSide(s), 'teal');
+  s = reduce(s, { type: 'fight', side: 'teal', act: 'hit' });
+  assert.equal(activeSide(s), s.fight!.counter ?? s.fight!.picker);
 });
