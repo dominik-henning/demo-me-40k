@@ -24,6 +24,8 @@ npm run build      # Typprüfung + Produktions-Build nach dist/
 | `src/components/` | Oberfläche: Startbildschirm, Spielerhälften, Leiste, Hilfen, Spielende |
 | `assets/` | Quellbilder für App-Icon und Startbildschirm |
 
+**Bildschirm:** Das Tablet liegt quer zwischen beiden Spielern. Der ganze Bildschirm gehört dem Spieler, der gerade handeln muss (auch bei Reaktionen und im Nahkampf), und dreht sich beim Wechsel automatisch zum anderen Spieler. Der Wartende sieht am fernen Rand eine schmale, zu ihm gedrehte Leiste mit seinen Punkten und kann die Ansicht mit „Ansicht zu mir“ kurz zu sich holen, etwa für einen Command Re-roll. Der Knopf ⟲ in der Leiste schaltet das Drehen aus (auf dem Handy ist es standardmäßig aus).
+
 Der Spielstand wird nach jedem Schritt im Gerät gespeichert (`localStorage`); der Bildschirm bleibt während der Partie an (Capacitor-Plugin Keep Awake bzw. Screen Wake Lock im Browser).
 
 ## Web (GitHub Pages)

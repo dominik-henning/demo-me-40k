@@ -13,7 +13,6 @@ export const SIDE_NAME: Record<Side, string> = { teal: 'Türkis', red: 'Rot' };
 interface Props {
   game: GameState;
   side: Side;
-  narrow: boolean;
   dispatch: (a: Action) => void;
 }
 
@@ -30,7 +29,7 @@ function Stat({ label, value, onDelta, name }: { label: string; value: number; o
   );
 }
 
-export function Half({ game, side, narrow, dispatch }: Props) {
+export function Half({ game, side, dispatch }: Props) {
   const [strats, setStrats] = useState(false);
   const [refs, setRefs] = useState(false);
   const sd = game.sides[side];
@@ -120,9 +119,8 @@ export function Half({ game, side, narrow, dispatch }: Props) {
     );
   }
 
-  const collapsed = narrow && !mine;
   return (
-    <section className={`half ${side} ${collapsed ? 'min' : ''}`} aria-label={`Seite ${SIDE_NAME[side]}`}>
+    <section className={`half ${side}`} aria-label={`Ansicht ${SIDE_NAME[side]}`}>
       <div className="col">
         <div className="plate">
           <h2>

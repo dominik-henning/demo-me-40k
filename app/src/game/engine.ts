@@ -95,6 +95,14 @@ export function isBusy(s: GameState): boolean {
   return false;
 }
 
+/** Wer gerade etwas tun muss – für diesen Spieler zeigt der Bildschirm seine Ansicht. */
+export function activeSide(s: GameState): Side {
+  const st = currentStep(s);
+  if (!st) return s.turn;
+  if (st.fight && s.fight && !fightOver(s)) return s.fight.counter ?? s.fight.picker;
+  return stepSides(s, st)[0];
+}
+
 /* ---------- Ablauf (mutierend auf einer Kopie) ---------- */
 function enterPhase(s: GameState, p: Phase) {
   s.phase = p; s.step = 0; s.flash = {};

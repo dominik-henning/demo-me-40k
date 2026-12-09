@@ -1,4 +1,5 @@
-/* Kommandotisch – Tablet quer zwischen zwei Spielern, jede Hälfte zum eigenen Spieler gedreht.
+/* Kommandotisch – Tablet quer zwischen zwei Spielern. Der ganze Bildschirm gehört dem Spieler, der gerade handeln muss,
+   und dreht sich beim Wechsel zum anderen; der Wartende sieht am fernen Rand eine schmale Leiste zu sich gedreht.
    Schiefer #18202F, Knochen #E9E2D0, Messing #C29A52, Rot #B0303A, Türkis #1F8A84; Chakra Petch + Source Sans 3 */
 :root {
   color-scheme: dark;
@@ -18,13 +19,26 @@ h1, h2, h3 { font-family: var(--display); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Spielfeld ---------- */
+#stage { height: 100dvh; position: relative; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
+#stage.up { transform: rotate(180deg); }
 #app {
-  height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); background: var(--sl);
+  height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--sl);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.half { position: relative; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 14px; padding: 14px 18px; overflow: hidden; --pc: var(--teal); }
+.half { position: relative; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 14px; padding: 14px 18px; overflow: hidden; --pc: var(--teal); animation: fadein .3s ease-out; }
 .half.red { --pc: var(--red); }
-.rot .half.red { transform: rotate(180deg); }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* Leiste für den wartenden Spieler, am fernen Rand und zu ihm gedreht */
+.opp { --pc: var(--teal); display: flex; align-items: center; gap: 14px; padding: 6px 18px; background: var(--deep); border-bottom: 1px solid #2e3850; border-top: 4px solid var(--pc); font-size: 14px; color: var(--dim); }
+.opp.red { --pc: var(--red); }
+.flip .opp { transform: rotate(180deg); border-top: 1px solid #2e3850; border-bottom: 4px solid var(--pc); }
+.oname { font: 700 16px var(--display); color: var(--bone); }
+.ost b { font: 700 18px var(--display); color: var(--bone); }
+.omsg { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opp.hot .omsg { color: var(--bone); font-weight: 600; }
+.opp .btn { min-height: 38px; padding: 7px 12px; font-size: 14px; }
+.opp.hot .btn { background: var(--pc); color: #fff; }
 .col { overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; overscroll-behavior: contain; }
 .plate { border-left: 5px solid var(--pc); background: var(--sl2); border-radius: 0 10px 10px 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .plate h2 { font-size: 19px; line-height: 1.1; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -103,6 +117,7 @@ h1, h2, h3 { font-family: var(--display); }
 .who span { display: block; font: 400 12px var(--text); color: var(--dim); max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
 .next { font: 600 15px/1.1 var(--display); background: var(--bone); color: var(--sl); border-radius: 8px; padding: 12px 16px; min-height: 44px; white-space: nowrap; }
 .tool { width: 44px; height: 44px; border-radius: 8px; background: #1a2232; color: var(--dim); font-size: 20px; flex: none; }
+.tool.on { color: var(--brass); }
 
 /* ---------- Überlagerungen ---------- */
 .overlay { position: fixed; inset: 0; z-index: 20; background: radial-gradient(120% 90% at 50% 0%, #24304a 0%, var(--deep) 70%); overflow: auto; padding: max(clamp(24px, 5vw, 64px), env(safe-area-inset-top)) max(5vw, 16px) clamp(24px, 5vw, 64px); }
@@ -130,11 +145,10 @@ h1, h2, h3 { font-family: var(--display); }
 
 /* ---------- Handy ---------- */
 @media (max-width: 820px) {
-  #app { display: flex; flex-direction: column; }
-  #app > .half { flex: 1 1 0; grid-template-columns: minmax(0, 1fr); padding: 10px 12px; overflow: auto; align-content: start; }
-  #app > .half.min { flex: 0 0 auto; max-height: 60px; overflow: hidden; }
+  #app > .half { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; overflow: auto; align-content: start; }
   .col { overflow: visible; min-height: auto; }
-  .half.min .col:last-child { display: none; }
+  .opp { gap: 10px; padding: 6px 10px; }
+  .opp .ost:nth-of-type(2) { display: none; }
   .rail { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
   .phases { order: 5; flex-basis: 100%; }
   .ph { font-size: 11px; padding: 9px 1px; }
