@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
-interface Q { k: 'ig' | 'st' | 'a' | 'b'; q: string; h?: string; yes: 'cover' | 'no'; no?: 'no' }
+interface Q { k: 'sl' | 'ig' | 'st' | 'a' | 'b'; q: string; h?: string; yes: 'cover' | 'no'; no?: 'no' }
 
 /** Deckungsregel 13.08 mit Ignores Cover (24.18), Stealth (24.33), Smokescreen (15.10), Indirect Fire (10.07). */
 const QUESTIONS: Q[] = [
+  { k: 'sl', q: 'Hat das Ziel die Fähigkeit Stealth?', h: 'Stealth gibt immer Deckung, auch gegen [IGNORES COVER].', yes: 'cover' },
   { k: 'ig', q: 'Hat die Waffe die Fähigkeit [IGNORES COVER]?', yes: 'no' },
-  { k: 'st', q: 'Hat das Ziel die Fähigkeit Stealth, liegt es in einer Rauchwand (Smokescreen) oder schießt du indirekt ([INDIRECT FIRE])?', yes: 'cover' },
+  { k: 'st', q: 'Liegt das Ziel in einer Rauchwand (Smokescreen) oder schießt du indirekt ([INDIRECT FIRE])?', yes: 'cover' },
   { k: 'a', q: 'Ist jedes Modell des Ziels INFANTRY, BEASTS oder SWARM und steht innerhalb einer Geländefläche?', h: 'Innerhalb heißt: auf der Base bzw. Fläche des Geländes. Ein einziges Modell außerhalb reicht, dann weiter zur nächsten Frage.', yes: 'cover' },
   { k: 'b', q: 'Und jedes Modell, auf das das nicht zutrifft: Ist es für den Schützen nicht vollständig sichtbar, weil Gelände oder eine verdeckende Geländefläche dazwischen liegt?', h: 'Vollständig sichtbar heißt: jeder Teil, der dem Schützen zugewandt ist, ist zu sehen. Schaut vom Schützen aus auf Augenhöhe der Modelle.', yes: 'cover', no: 'no' },
 ];
@@ -31,7 +32,7 @@ export function CoverHelper() {
   if (!open) {
     return (
       <button className="btn pc" onClick={() => { setA({}); setOpen(true); }}>
-        Deckung prüfen<small>4 kurze Fragen pro Ziel, danach der fertige BS-Wert</small>
+        Deckung prüfen<small>Bis zu 5 kurze Fragen pro Ziel, danach der fertige BS-Wert</small>
       </button>
     );
   }
@@ -44,7 +45,7 @@ export function CoverHelper() {
   return (
     <div className="cov">
       <h3 className="covh">Hat das Ziel Deckung?</h3>
-      <p className="note small">Vorab: Kannst du das Ziel überhaupt sehen? Infanterie in dichtem Gelände, die diesen und den letzten Zug nicht geschossen hat, ist versteckt und nur bis 15" Entfernung sichtbar (13.09).</p>
+      <p className="note small">Vorab: Kannst du das Ziel überhaupt sehen? Infanterie in leichtem oder dichtem Gelände, die diesen und den letzten Zug nicht geschossen hat, ist versteckt und nur bis 15" Entfernung sichtbar – bis 12", wenn dichtes Gelände sie teilweise verdeckt (13.09, 13.11.01).</p>
       {QUESTIONS.filter((x) => a[x.k] !== undefined).map((x) => (
         <p className="done" key={x.k}>{x.q} <b>{a[x.k] ? 'Ja' : 'Nein'}</b></p>
       ))}

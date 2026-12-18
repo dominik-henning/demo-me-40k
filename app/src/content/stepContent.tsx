@@ -156,7 +156,7 @@ export const STEP_BODY: Record<string, (p: StepProps) => ReactNode> = {
     <>
       <p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p>
       <ul>
-        <li>Ziele ansagen, dann <b>2W6</b> würfeln: so viele Zoll darf sie laufen.</li>
+        <li>Erst <b>2W6</b> würfeln: so viele Zoll darf sie laufen. Dann Ziele wählen, die innerhalb dieser Distanz und ≤ 12" entfernt sind.</li>
         <li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li>
         <li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li>
         <li>Gerade aus der Reserve angekommene Einheiten dürfen angreifen. AIRCRAFT greifen nicht an; nur Einheiten mit FLY dürfen AIRCRAFT angreifen.</li>
@@ -171,9 +171,9 @@ export const STEP_BODY: Record<string, (p: StepProps) => ReactNode> = {
     <>
       <p>{firstThenOther(game, side)}: Jede Einheit, die kämpfen durfte, rückt bis zu <b>3"</b> nach:</p>
       <ul>
-        <li>noch im Nahkampf: näher an den nächsten Gegner,</li>
+        <li>noch im Nahkampf: näher an den nächsten Gegner (Gegner im Nahkampf mit ihr, die noch nicht gekämpft haben, schlagen jetzt zu),</li>
         <li>sonst Gegner ≤ 3": in den Nahkampf mit ihm (er darf zurückschlagen, falls er noch nicht gekämpft hat),</li>
-        <li>sonst Missionsziel ≤ 3": in dessen Reichweite.</li>
+        <li>sonst Missionsziel ≤ 3": in dessen Reichweite, ohne in den Nahkampf zu geraten.</li>
       </ul>
     </>
   ),

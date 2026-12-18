@@ -1,6 +1,6 @@
 # Warhammer 40.000 – 11. Edition: Grundregeln als Agenten-Referenz
 
-> **Quelle:** *Warhammer 40,000 Core Rules*, 11. Edition, kostenloser Download von Warhammer Community (Juni 2026, 88 Seiten).
+> **Quelle:** *Warhammer 40,000 Core Rules*, 11. Edition, kostenloser Download von Warhammer Community (Juni 2026, 88 Seiten). Abgeglichen mit Errata und FAQ über [Wahapedia](https://wahapedia.ru/wh40k11ed/the-rules/core-rules/) (inoffiziell), Stand 18.12.2026; geänderte Stellen sind mit *(Errata)* markiert.
 > **Was diese Datei ist:** eine strukturierte Zusammenfassung **in eigenen Worten** – kein Abdruck des Originaltexts. Alle Zahlen, Abläufe und Regelnummern sind übernommen, damit ein KI-Agent Spieler korrekt anleiten kann. Bei Zweifeln gilt immer das Original-PDF bzw. die Warhammer-40.000-App.
 > **Rechte:** Warhammer 40,000 und alle zugehörigen Begriffe sind Marken von Games Workshop Ltd. Dieses Projekt ist inoffiziell und nicht mit Games Workshop verbunden.
 
@@ -11,7 +11,7 @@
 - **Regelnummern** (z. B. `05.02`) entsprechen der Nummerierung im Original. Verweise immer mit Nummer, damit Spieler im Regelbuch nachschlagen können.
 - **Englische Fachbegriffe** stehen in `CODE` oder GROSSBUCHSTABEN (Keywords), weil Datenblätter und App sie so verwenden. Erkläre sie auf Deutsch, nenne aber den Originalbegriff.
 - **Keywords** stehen in GROSSBUCHSTABEN (`INFANTRY`, `VEHICLE` …), **Waffenfähigkeiten** in eckigen Klammern (`[BLAST]`, `[LETHAL HITS]` …).
-- **Nicht in den Core Rules enthalten** (muss aus Missionsdeck, Combat Patrol Companion bzw. App kommen): Armeeaufbau und Punktekosten, Spielgrößen (1000/2000 Punkte), Spielfeldgröße, Missionen, Aufstellungszonen, Siegpunkte, Ablauf vor der Schlacht (Schritte wie *Muster Armies*, *Declare Battle Formations*, *Resolve Pre-battle Abilities*, *Begin the Battle* werden nur namentlich erwähnt). Erfinde diese Werte nicht, sondern lade sie aus separaten Datenquellen.
+- **Nicht in den Core Rules enthalten** (muss aus Missionsdeck, Combat Patrol Companion bzw. App kommen): Punktekosten, Spielfeldgröße, Missionen, Aufstellungszonen, Siegpunkte, Ablauf vor der Schlacht (Grenzen für den Armeeaufbau stehen in Abschnitt 25; Schritte wie *Declare Battle Formations*, *Resolve Pre-battle Abilities*, *Begin the Battle* werden nur namentlich erwähnt). Erfinde diese Werte nicht, sondern lade sie aus separaten Datenquellen.
 - **Erweiterte Definitionen** (in der App, im PDF grün mit ► markiert): u. a. *Rules Sequencing*, *Re-rolls*, *Roll Off*, *Modifying Dice Rolls*, *Within/Wholly Within*, *Random Characteristics*, *Modifying Damage*, *Regaining Lost Wounds*. Sie stehen nicht vollständig im PDF.
 
 ### Empfohlene Lernreihenfolge für eine Demo
@@ -259,9 +259,9 @@ Kämpfen ist **Pflicht** für jede berechtigte Einheit; Pile-in und Consolidatio
 | **Overrun Fight** 12.06 | unengaged, oder zu Beginn des Fight-Schritts unengaged und erst später engaged | Zusätzlicher Pile-in Move, dann kämpfen. Dadurch neu engagte Gegner werden ebenfalls kampfberechtigt. |
 
 **Consolidation Move (12.08)** – max. **3"**, für jede Einheit, die diese Phase kampfberechtigt war. Zuerst Spieler am Zug, dann Gegner. Modus ist **Pflicht** in dieser Reihenfolge:
-1. **Ongoing** – wenn engaged: alle engagten Gegner wählen; Modelle in Basekontakt bleiben; andere näher an den nächsten Gegner, wenn möglich engaged; Engagements bleiben bestehen.
+1. **Ongoing** – wenn engaged: alle engagten Gegner wählen; Modelle in Basekontakt bleiben; andere näher an den nächsten Gegner, wenn möglich engaged; Engagements bleiben bestehen. *(Errata)* Engagte Gegner, die diese Phase noch nicht gekämpft haben, **muss** der Gegner danach nacheinander kämpfen lassen.
 2. **Engaging** – sonst, wenn Gegner innerhalb 3": einen/mehrere wählen; Einheit muss danach mit allen engaged sein. Haben diese Gegner diese Phase noch nicht gekämpft, **muss** der Gegner sie nun nacheinander kämpfen lassen.
-3. **Objective** – sonst, wenn ein Missionsziel innerhalb 3": Modelle enden in Reichweite des Ziels (oder zumindest näher dran); Einheit muss danach in Reichweite sein.
+3. **Objective** – sonst, wenn ein Missionsziel innerhalb 3": Modelle enden in Reichweite des Ziels (oder zumindest näher dran); Einheit muss danach in Reichweite **und unengaged** sein.
 
 ---
 
@@ -293,9 +293,10 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 | Regel | Inhalt |
 |---|---|
 | **Benefit of Cover** 13.08 | Gilt gegen eine Fernkampfattacke, wenn **jedes** Modell der Zieleinheit (a) INFANTRY/BEASTS/SWARM und innerhalb einer Terrain Area ist **oder** (b) wegen dazwischenliegendem Gelände bzw. einer Obscuring-Fläche nicht *fully visible* ist. Effekt: **BS der Attacke um 1 schlechter** (z. B. 3+ → 4+). |
-| **Hidden** 13.09 | Modell ist versteckt, wenn es INFANTRY/BEASTS/SWARM ist, in einer Terrain Area mit Dense-Gelände steht und seine Einheit **diesen und letzten Zug nicht geschossen** hat. Dann nur sichtbar für Gegner innerhalb der **Detection Range (Standard 15")**. |
+| **Hidden** 13.09 | Modell ist versteckt, wenn es INFANTRY/BEASTS/SWARM ist, in einer Terrain Area mit **Light- oder Dense-Gelände** steht *(Errata)* und seine Einheit **diesen und letzten Zug nicht geschossen** hat. Dann nur sichtbar für Gegner innerhalb der **Detection Range (Standard 15")**. |
 | **Obscuring** 13.10 | Terrain Areas mit Light- oder Dense-Gelände sind obscuring. Kreuzt **jede** Sichtlinie zwischen zwei Modellen eine solche Fläche (außer Flächen, in denen eines der Modelle steht), sehen sie sich nicht. |
 | **Solid** 13.11 | Dense-Gelände: Keine Sichtlinie durch geschlossene Öffnungen (Fenster, Türen, Lücken) **bis 3"** über dem Boden. Höhere Öffnungen normal. |
+| **Gone to Ground** 13.11.01 | Ist ein verstecktes Modell wegen dazwischenliegendem **Dense**-Gelände nicht *fully visible* (und hat seine Einheit diesen und letzten Zug nicht geschossen), sinkt seine Detection Range um **3"** (Standard also 12"). |
 
 ## 14 Objectives (Missionsziele)
 
@@ -318,12 +319,12 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 |---|---|---|---|---|
 | 15.02 | Command Re-roll | 1 | jede Phase, direkt nach einem eigenen Advance-, Charge-, Damage-, Hazard-, Hit-, Save- oder Wound-Roll oder Wurf auf Attackenanzahl | Wurf wiederholen; bei mehreren Würfeln einen davon – **Charge Roll immer komplett**. |
 | 15.03 | Epic Challenge | 1 | Fight Phase, nachdem eine eigene CHARACTER-Einheit zum Kampf gewählt wurde | Ein CHARACTER-Modell erhält für seine Nahkampfwaffen `[PRECISION]` bis Phasenende. |
-| 15.04 | Insane Bravery | 1 | eigene Command Phase, Battle-shock-Schritt, direkt vor einem Battle-shock-Wurf | Wurf gelingt automatisch. **Nur 1× pro Schlacht.** |
+| 15.04 | Insane Bravery | 1 | eigene Command Phase, Battle-shock-Schritt, direkt vor einem Battle-shock-Wurf | Wurf gelingt automatisch. **Nur 1× pro Schlacht.** Nicht für bereits battle-shocked Einheiten (FAQ zu 15). |
 | 15.05 | Explosives | 1 | eigene Shooting Phase | Ziel: unengagte EXPLOSIVES/GRENADES-Einheit ohne Advance, die schießen darf. Ein Modell wählt eine unengagte, sichtbare Gegnereinheit innerhalb **8"**: **6 W6**, jede **4+** = 1 Mortal Wound. |
 | 15.06 | Crushing Impact | 1 | eigene Charge Phase, nachdem eine MONSTER/VEHICLE-Einheit ihren Charge Move beendet | Ein engagter Gegner + ein engagtes eigenes Modell: W6 in Höhe der **T** dieses Modells; jede **1** = 1 Mortal Wound für die eigene Einheit, jede **5+** = 1 Mortal Wound für den Gegner (max. 6 pro Einheit). |
 | 15.07 | Rapid Ingress | 1 | Ende der gegnerischen Movement Phase | Eigene Einheit in Strategic Reserves (nicht AIRCRAFT) macht einen Ingress Move. **Nicht in Runde 1.** |
 | 15.08 | Fire Overwatch | 1 | Ende der gegnerischen Movement Phase | Unengagte eigene Einheit (nicht TITANIC) schießt per **Snap Shooting**. |
-| 15.09 | *Snap Shooting* (Schießart) | – | – | Nur **ein** sichtbares, berechtigtes Ziel innerhalb **24"**; Treffer **nur bei unmodifizierter 6**; keine Treffer-Rerolls; danach keine Action bis Phasenende. |
+| 15.09 | *Snap Shooting* (Schießart) | – | – | Nur **ein** sichtbares, berechtigtes Ziel innerhalb **24"**; Treffer **nur bei unmodifizierter 6**, und diese sind **keine Critical Hits**; keine Treffer-Rerolls; danach keine Action bis Phasenende. |
 | 15.10 | Smokescreen | 1 | Beginn der gegnerischen Shooting Phase | Eigene SMOKE-Einheit – und Einheiten, die durch sie nicht fully visible sind – haben bis Phasenende Deckung. |
 | 15.11 | Heroic Intervention | 1 (+1) | Ende der gegnerischen Charge Phase | Unengagte eigene Einheit innerhalb 12" eines Gegners (VEHICLE nur, wenn CHARACTER/WALKER) führt einen Charge durch. Modus *Leap to Defend*: nur Gegner, die diese Phase gechargt haben. Modus *Into the Fray* (**+1 CP**): Charge Roll max. 6; jede Gegnereinheit innerhalb 6" (und innerhalb der Distanz) wählbar. |
 | 15.12 | Counteroffensive | 2 | gegnerische Fight Phase, Fight-Schritt, nachdem ein Gegner seine Attacken abgewickelt hat | Eigene kampfberechtigte Einheit erhält Fights First und muss als **nächste** eigene Einheit kämpfen. |
@@ -341,7 +342,7 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 
 ## 17 Monsters and Vehicles
 
-- **17.01** – Bei Normal/Advance Move dürfen MONSTER/VEHICLE-Modelle durch eigene und gegnerische Modelle bewegen (nicht durch andere MONSTER/VEHICLE).
+- **17.01** – Bei Normal/Advance Move dürfen MONSTER/VEHICLE-Modelle durch eigene und gegnerische Modelle bewegen (nur nicht durch **gegnerische** MONSTER/VEHICLE) *(Errata)*.
 - **17.02 Frame** – Modelle mit Keyword FRAME (oft ohne Base): Messen vom nächsten Punkt des **Modells** selbst; ohne Base um die Mittelachse drehen.
 - **17.03** – Engagte gegnerische MONSTER/VEHICLE dürfen in der eigenen Shooting Phase beschossen werden, mit **-1 auf Treffer** (außer `[CLOSE-QUARTERS]`-Waffen einer Einheit, die selbst mit dem Ziel engaged ist). `[BLAST]` darf nie engagte Einheiten treffen. Die eigene Einheit braucht dafür trotzdem eine passende Schießart.
 
@@ -359,7 +360,11 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 | **Tactical** | Transporter stand still bzw. hat sich noch nicht bewegt (und Aufstellen möglich) | 3" | Danach direkt Normal oder Advance Move. |
 | **Combat** | sonst | 6" | Hazard Roll pro Modell; darf mit Gegnern aufgestellt werden, mit denen der Transporter engaged ist; danach **battle-shocked** und kein Charge bis Zugende. |
 
-**Emergency Disembark (18.05)** – 6", Hazard Roll pro Modell, so nah wie möglich am Transporter; wer nicht aufgestellt werden kann, ist zerstört; danach battle-shocked, kein Charge bis Zugende.
+**Emergency Disembark (18.05)** – 6", Hazard Roll pro Modell, so nah wie möglich am Transporter; wer nicht aufgestellt werden kann, ist zerstört; danach battle-shocked, kein Charge bis Zugende. *Hinweis:* Wahapedia führt dazu zwei abweichende Errata („wenn möglich innerhalb 3"“ und „so nah wie möglich“); im Zweifel gilt die App.
+
+**Assault Disembark (18.06)** – Aufstellen vollständig innerhalb 3". Nur, wenn man nicht diese Phase eingestiegen ist und der Transporter diese Phase kein Advance/Fall-back gemacht hat.
+
+**Shock Disembark (18.07)** – Aufstellen vollständig innerhalb 3". Nur, wenn man nicht diese Phase eingestiegen ist (Bewegung des Transporters egal). Danach kein Charge bis Zugende.
 
 ## 19 Attached Units
 
@@ -418,7 +423,7 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 | 24.11 | `[EXTRA ATTACKS]` | Wird zusätzlich zu einer anderen Nahkampfwaffe eingesetzt. |
 | 24.15 | `[HAZARDOUS]` | Nach den Attacken je gewählter Waffe ein Hazard Roll (06.03). |
 | 24.16 | `[HEAVY]` | Eigene Shooting Phase: +1 auf Treffer, wenn Einheit unengaged, nicht diesen Zug aufgestellt und **kein Modell mehr als 3"** bewegt. |
-| 24.18 | `[IGNORES COVER]` | Ziel erhält keine Deckung (auch nicht durch Stealth o. Ä.). |
+| 24.18 | `[IGNORES COVER]` | Ziel erhält keine Deckung. *(Errata)* **Wirkungslos gegen Einheiten mit Stealth.** |
 | 24.19 | `[INDIRECT FIRE]` | Erlaubt Indirect Shooting (10.07). |
 | 24.21 | `[LANCE]` | +1 auf Wundwurf, wenn die Einheit diesen Zug gechargt hat. |
 | 24.23 | `[LETHAL HITS]` | Critical Hit **darf** automatisch verwunden (kein Wundwurf → dann aber auch kein Critical Wound möglich). |
@@ -446,9 +451,24 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 | 24.22 | Leader | siehe 19. |
 | 24.24 | Lone Operative (X") | Solange nicht angeschlossen: nur für Gegner innerhalb **12"** (bzw. X") sichtbar und nur von dort mit INDIRECT FIRE beschießbar. |
 | 24.31 / 24.32 | Scouts X" / Scout Move | Im Schritt *Resolve Pre-battle Abilities*: aus Reserve vollständig in eigener Zone aufstellen **oder** Scout Move bis X" (Start vollständig in eigener Zone; danach **> 8"** von allen Gegnern) – auch mit DEDICATED TRANSPORT, wenn alle Insassen Scouts haben. Danach kein Einsteigen möglich (FAQ). |
-| 24.33 | Stealth | Gegen Fernkampf immer Deckung. |
+| 24.33 | Stealth | Gegen Fernkampf immer Deckung, auch gegen `[IGNORES COVER]` *(Errata zu 24.18)*. |
 | 24.34 | Support | siehe 19. |
-| 24.35 | Super-heavy Walker | Bei Normal/Advance/Fall-back durch Modelle (nicht TITANIC) und Gelände **≤ 4"** Höhe; optional MOBILE bis Bewegungsende, danach W6 – bei **1** battle-shocked. |
+| 24.35 | Super-heavy Walker | Bei Normal/Advance/Fall-back durch Modelle (nicht TITANIC) und Gelände **≤ 4"** Höhe; optional MOBILE bis Bewegungsende, danach W6 – bei **1** erleidet die Einheit **D3 Mortal Wounds** *(Errata)*. |
+| 24.39 | Damaged X | Solange das Modell X oder weniger Restwunden hat: **-1 auf Trefferwürfe** seiner Attacken. |
+
+---
+
+## 25 Muster Armies (Grenzen für den Armeeaufbau)
+
+| Spielgröße | Punkte | Detachment Points | Enhancements | Max. gleiche Einheiten |
+|---|---|---|---|---|
+| Incursion | 1000 | 2 | 2 | 2 |
+| Strike Force | 2000 | 3 | 4 | 3 |
+
+- BATTLELINE und DEDICATED TRANSPORT: doppeltes Einheitenlimit. EPIC HEROES: je 1.
+- Incursion darf alternativ ein einzelnes Detachment mit 3 DP nehmen.
+- Pro Einheit (auch angeschlossen) höchstens 1 Enhancement; normalerweise nur für CHARACTER, nie für EPIC HEROES, jedes nur einmal pro Armee.
+- Ein CHARACTER-Modell wird WARLORD.
 
 ---
 
@@ -485,13 +505,13 @@ Tipp aus dem Buch: Zu wenig Dense Terrain bevorzugt Schussarmeen. Großen Modell
 | Hazard Roll | scheitert bei 1–2 → 1 MW (3 MW bei MONSTER/VEHICLE) |
 | Deckung | BS um 1 schlechter |
 | Plunging Fire | BS um 1 besser (≥ 3" Höhe oder TOWERING ≤ 12") |
-| Hidden – Detection Range | 15" |
+| Hidden – Detection Range | 15" (Gone to Ground: 12") |
 | Solid – Sichtblockade | Öffnungen bis 3" über Boden |
 | Dense-Gelände für Nicht-Infanterie | horizontal nur bis 2" Höhe |
 | Indirect Fire | trifft nur auf 6 (auf 4+, wenn stillgestanden und Ziel von Verbündeten gesehen); Ziel hat Deckung |
 | Snap Shooting | nur 6 trifft, Ziel ≤ 24" |
 | Transport einsteigen | alle Modelle ≤ 3" |
-| Disembark | Rapid/Tactical 3", Combat 6", Emergency 6" |
+| Disembark | Rapid/Tactical/Assault/Shock 3", Combat 6", Emergency 6" |
 | Reserve-Limit | 50 % des Punktelimits |
 | Ingress | ab Runde 2; ≤ 6" vom Rand, > 8" von Gegnern; vor Runde 3 nicht in Gegnerzone; Ende Runde 3 = zerstört |
 | Deep Strike / Infiltrators / Scout-Ende | > 8" von Gegnern |

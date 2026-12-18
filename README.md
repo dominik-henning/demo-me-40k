@@ -12,7 +12,7 @@ Eine App, mit der zwei Spieler ohne Regelkenntnis ein erstes Spiel Warhammer 40.
 
 ## Noch offen
 
-Die Core Rules enthalten **keine** Missionen, Punktekosten, Spielfeldgrößen oder Regeln zum Armeeaufbau. Für ein Demospiel mit 1000/2000 Punkten braucht die App zusätzlich:
+Die Core Rules enthalten **keine** Missionen, Punktekosten oder Spielfeldgrößen (die Grenzen für den Armeeaufbau stehen im Extrakt, Abschnitt 25). Für ein Demospiel mit 1000/2000 Punkten braucht die App zusätzlich:
 
 - Missionsdaten (Missionsdeck bzw. Combat Patrol Companion),
 - Datenblätter und Punkte der verwendeten Armeen (App bzw. Munitorum Field Manual).

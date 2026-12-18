@@ -156,11 +156,11 @@ const other=s=>s==='teal'?'red':'teal';
 const ST={
  reroll:{n:'Command Re-roll',cp:1,who:'any',ref:'15.02',t:'Direkt nach einem eigenen Vorstoß-, Angriffs-, Schadens-, Hazard-, Treffer-, Rettungs- oder Wundwurf: einen Würfel neu werfen (Angriffswurf immer komplett).'},
  epic:{n:'Epic Challenge',cp:1,who:'any',ref:'15.03',t:'Wenn eine eigene CHARACTER-Einheit zum Kämpfen gewählt wurde: ihre Nahkampfwaffen bekommen [PRECISION].'},
- brave:{n:'Insane Bravery',cp:1,who:'own',ref:'15.04',t:'Vor einem Battle-shock-Test: Er gelingt automatisch. Nur einmal pro Schlacht.'},
+ brave:{n:'Insane Bravery',cp:1,who:'own',ref:'15.04',t:'Vor einem Battle-shock-Test: Er gelingt automatisch. Nicht für Einheiten, die schon geschockt sind. Nur einmal pro Schlacht.'},
  expl:{n:'Explosives',cp:1,who:'own',ref:'15.05',t:'Eine EXPLOSIVES/GRENADES-Einheit ohne Vorstoß wirft auf einen Gegner ≤ 8". 6W6, jede 4+ ist eine tödliche Wunde.'},
  crush:{n:'Crushing Impact',cp:1,who:'own',ref:'15.06',t:'Nach dem Angriff eines MONSTER/VEHICLE: W6 in Höhe seiner T. Jede 1 = tödliche Wunde für dich, jede 5+ = für den Gegner (max. 6).'},
  ingress:{n:'Rapid Ingress',cp:1,who:'opp',ref:'15.07',t:'Eine deiner Einheiten aus der Reserve kommt jetzt an. Nicht in Runde 1.'},
- overwatch:{n:'Fire Overwatch',cp:1,who:'opp',ref:'15.08',t:'Eine deiner Einheiten (nicht im Nahkampf) schießt auf ein sichtbares Ziel ≤ 24". Sie trifft nur auf eine unmodifizierte 6, keine Wiederholungswürfe.'},
+ overwatch:{n:'Fire Overwatch',cp:1,who:'opp',ref:'15.08',t:'Eine deiner Einheiten (nicht im Nahkampf) schießt auf ein sichtbares Ziel ≤ 24". Sie trifft nur auf eine unmodifizierte 6 (kein kritischer Treffer), keine Wiederholungswürfe.'},
  smoke:{n:'Smokescreen',cp:1,who:'opp',ref:'15.10',t:'Eine SMOKE-Einheit und alles, was sie verdeckt, hat in dieser Schussphase Deckung.'},
  heroic:{n:'Heroic Intervention',cp:1,who:'opp',ref:'15.11',t:'Eine deiner Einheiten ≤ 12" vom Gegner, nicht im Nahkampf, greift an – nur gegen Einheiten, die gerade angegriffen haben.'},
  counter:{n:'Counteroffensive',cp:2,who:'opp',ref:'15.12',t:'Direkt nachdem eine gegnerische Einheit zugeschlagen hat: eine deiner Einheiten kämpft als Nächstes.'}
@@ -186,12 +186,12 @@ function steps(){const P=S.phase,R=S.round;
   {who:'opp',title:'Rauchwand legen?',ask:true,opts:['smoke'],body:()=>`<p>Gleich schießt der Gegner. Hast du eine Einheit mit dem Keyword SMOKE, kann sie jetzt Deckung schaffen.</p>`},
   {who:'act',title:'Einheiten schießen',body:s=>`<p>Wähle eine Einheit, dann Ziele. Ziele müssen <b>sichtbar</b>, <b>in Reichweite</b> und <b>nicht im Nahkampf</b> sein.</p><div class="seq"><span>Treffen</span><span>Verwunden</span><span>Retten</span><span>Schaden</span></div><ul><li><b>Treffen:</b> ≥ BS. Eine 1 verfehlt immer, eine 6 ist kritisch.</li><li><b>Deckung</b> beim Ziel: BS 1 schlechter.</li><li><b>Verwunden:</b> siehe Tabelle. Eine 6 ist kritisch.</li><li><b>Retten:</b> Wurf + AP ≥ Sv oder ≥ unverwundbarer Rettungswurf. Eine 1 scheitert immer.</li></ul><div class="tbl"><span>Stärke mindestens doppelter Widerstand</span><b>2+</b><span>Stärke größer</span><b>3+</b><span>gleich</span><b>4+</b><span>Stärke kleiner</span><b>5+</b><span>Stärke höchstens halber Widerstand</span><b>6+</b></div>${coverHtml()}<div class="cnt">Einheiten fertig: <b>${S.side[s].shot}</b><button class="btn" data-x="shot">+1 Einheit fertig</button></div>`,strat:['expl','reroll'],help:['shoottype','sight','alloc'],ref:'10, 04, 05, 13.08'}];
  if(P==='charge')return[
-  {who:'act',title:'Angriffe',body:()=>`<p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p><ul><li>Ziele ansagen, dann <b>2W6</b> würfeln: so viele Zoll darf sie laufen.</li><li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li><li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li><li>Gerade aus der Reserve angekommene Einheiten dürfen angreifen. AIRCRAFT greifen nicht an; nur Einheiten mit FLY dürfen AIRCRAFT angreifen.</li></ul>`,strat:['reroll','crush'],help:['terrain'],ref:'11, 15.06'},
+  {who:'act',title:'Angriffe',body:()=>`<p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p><ul><li>Erst <b>2W6</b> würfeln: so viele Zoll darf sie laufen. Dann Ziele wählen, die innerhalb dieser Distanz und ≤ 12" entfernt sind.</li><li>Am Ende muss sie in <b>2"</b> Nahkampfreichweite aller Ziele stehen, sonst ist der Angriff gescheitert.</li><li>Wer angegriffen hat, schlägt im Nahkampf zuerst zu.</li><li>Gerade aus der Reserve angekommene Einheiten dürfen angreifen. AIRCRAFT greifen nicht an; nur Einheiten mit FLY dürfen AIRCRAFT angreifen.</li></ul>`,strat:['reroll','crush'],help:['terrain'],ref:'11, 15.06'},
   {who:'opp',title:'Gegenangriff?',ask:true,opts:['heroic'],body:()=>`<p>Die Angriffsphase des Gegners ist vorbei. Steht eine deiner Einheiten ≤ 12" von einem Gegner und ist nicht im Nahkampf, darf sie jetzt selbst angreifen.</p>`}];
  if(P==='fight')return[
   {who:'both',title:'Heranrücken',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit im Nahkampf oder die angegriffen hat, darf bis zu <b>3"</b> näher an den nächsten Gegner (Pile-in). Modelle in Basekontakt bleiben stehen.</p>`,ref:'12.02–12.03'},
   {who:'both',title:'Zuschlagen',fight:true,ref:'12.04'},
-  {who:'both',title:'Konsolidieren',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit, die kämpfen durfte, rückt bis zu <b>3"</b> nach:</p><ul><li>noch im Nahkampf: näher an den nächsten Gegner,</li><li>sonst Gegner ≤ 3": in den Nahkampf mit ihm (er darf zurückschlagen, falls er noch nicht gekämpft hat),</li><li>sonst Missionsziel ≤ 3": in dessen Reichweite.</li></ul>`,ref:'12.07–12.08'}];
+  {who:'both',title:'Konsolidieren',body:s=>`<p>${s===S.turn?'Du zuerst, dann der Gegner':'Erst der Spieler am Zug, dann du'}: Jede Einheit, die kämpfen durfte, rückt bis zu <b>3"</b> nach:</p><ul><li>noch im Nahkampf: näher an den nächsten Gegner (Gegner im Nahkampf mit ihr, die noch nicht gekämpft haben, schlagen jetzt zu),</li><li>sonst Gegner ≤ 3": in den Nahkampf mit ihm (er darf zurückschlagen, falls er noch nicht gekämpft hat),</li><li>sonst Missionsziel ≤ 3": in dessen Reichweite, ohne in den Nahkampf zu geraten.</li></ul>`,ref:'12.07–12.08'}];
  return[
   {who:'act',title:'Zug abschließen',body:()=>`<ul><li><b>Kohärenz prüfen:</b> Einheiten, deren Modelle zu weit auseinander stehen, verlieren Modelle, bis es wieder passt. Diese gelten als zerstört, lösen aber keine „wenn zerstört“-Regeln aus.</li><li><b>Actions:</b> Laufende Actions werden abgeschlossen, wenn die Mission es so vorgibt.</li><li><b>AIRCRAFT von ${S.side[other(S.turn)].name}</b> auf dem Spielfeld kehren jetzt in die Reserve zurück.</li><li><b>Mission werten:</b> Ziele und Siegpunkte links eintragen.</li></ul>${S.round===3&&S.ti===1?'<p class="note"><b>Ende von Runde 3:</b> Alle Einheiten, die noch in der Reserve sind, gelten jetzt als zerstört. Ausnahmen: Einheiten in Transportern, die schon angekommen sind, und Einheiten, die erst während des Spiels in die Reserve zurückversetzt wurden.</p>':''}`,help:['objective'],ref:'07.02, 03.03, 16, 20.04, 23'}];
 }
@@ -246,7 +246,7 @@ const HT={
   inf:{r:'Darf horizontal und vertikal durch dichtes Gelände. Darf auch auf oberen Etagen stehen bleiben, wenn es sicher steht und die Base nicht übersteht. Kein Teil des Modells darf am Ende durch geschlossene Wände bis 3" Höhe ragen – auch nicht durch Türen oder Fenster.'},
   mob:{r:'Darf horizontal durch dichtes Gelände hindurch. Auf Flächen oberhalb des Bodens darf es nicht stehen bleiben.'},
   fly:{r:'Fliegen: Die Maximaldistanz ist 2" kürzer (außer mit Hover), dafür zählt die Höhe nicht, und die Einheit bewegt sich durch alle Modelle und alles Gelände. Oben stehen bleiben ist mit FLY erlaubt, wenn das Modell sicher steht.'},
-  veh:{r:'Durch Abschnitte bis 2" Höhe darf es horizontal hindurch. Höhere Abschnitte muss es hoch- und wieder runterklettern (nicht durch Decken und Böden). Oben stehen bleiben dürfen davon nur MONSTER. Bei normaler Bewegung und Vorstoß dürfen MONSTER und VEHICLE durch Modelle hindurch, aber nicht durch andere MONSTER/VEHICLE. SUPER-HEAVY WALKER zusätzlich durch Gelände bis 4" Höhe.'}}},
+  veh:{r:'Durch Abschnitte bis 2" Höhe darf es horizontal hindurch. Höhere Abschnitte muss es hoch- und wieder runterklettern (nicht durch Decken und Böden). Oben stehen bleiben dürfen davon nur MONSTER. Bei normaler Bewegung und Vorstoß dürfen MONSTER und VEHICLE durch Modelle hindurch, aber nicht durch gegnerische MONSTER/VEHICLE. SUPER-HEAVY WALKER zusätzlich durch Gelände bis 4" Höhe.'}}},
  disembark:{t:'Aussteigen aus dem Transporter',ref:'18.02–18.05',foot:'Einsteigen: nach normaler Bewegung, Vorstoß oder Zurückweichen, wenn jedes Modell ≤ 3" vom Transporter ist, die Einheit nicht diesen Zug aufgestellt wurde und Platz ist. Eingestiegene Einheiten sind nicht auf dem Spielfeld.',n:{
   s:{q:'Warum steigt die Einheit aus?',o:[['Der Transporter wurde zerstört','em'],['Freiwillig in meiner Bewegungsphase','mv']]},
   em:{r:'Notausstieg: vor dem Entfernen des Transporters jedes Modell innerhalb 6" und so nah wie möglich aufstellen, Hazard-Wurf pro Modell. Wer nicht hinpasst, ist zerstört. Danach ist die Einheit geschockt und darf diesen Zug nicht angreifen.'},
@@ -277,9 +277,10 @@ const HT={
   s:{q:'Ist das Ziel ein Lone Operative ohne angeschlossenen Anführer?',o:[['Ja','lo'],['Nein','h']]},
   lo:{q:'Ist der Schütze höchstens 12" entfernt?',o:[['Ja','h'],['Nein','nlo']]},
   nlo:{r:'Nicht sichtbar. Auch mit [INDIRECT FIRE] erst ab 12" oder näher beschießbar.'},
-  h:{q:'Ist das Ziel versteckt? Jedes Modell ist INFANTRY/BEASTS/SWARM, steht in einer Geländefläche mit dichtem Gelände, und die Einheit hat diesen und letzten Zug nicht geschossen.',o:[['Ja','h2'],['Nein','ob']]},
-  h2:{q:'Ist der Schütze höchstens 15" entfernt?',o:[['Ja','ob'],['Nein','hid']]},
-  hid:{r:'Versteckte Modelle sieht nur, wer höchstens 15" entfernt ist. Dein Schütze sieht sie nicht – höchstens [INDIRECT FIRE] kann sie treffen.'},
+  h:{q:'Ist das Ziel versteckt? Jedes Modell ist INFANTRY/BEASTS/SWARM, steht in einer Geländefläche mit leichtem oder dichtem Gelände, und die Einheit hat diesen und letzten Zug nicht geschossen.',o:[['Ja','h2'],['Nein','ob']]},
+  h2:{q:'Wie weit ist der Schütze entfernt?',o:[['Höchstens 12"','ob'],['Mehr als 12", höchstens 15"','gtg'],['Mehr als 15"','hid']]},
+  gtg:{q:'Ist jedes Zielmodell nicht vollständig sichtbar, weil dichtes Gelände dazwischen liegt (Gone to Ground)?',o:[['Ja','hid'],['Nein','ob']]},
+  hid:{r:'Versteckte Modelle sieht nur, wer höchstens 15" entfernt ist – höchstens 12", wenn dichtes Gelände sie teilweise verdeckt (Gone to Ground). Dein Schütze sieht sie nicht – höchstens [INDIRECT FIRE] kann sie treffen.'},
   ob:{q:'Liegt eine Geländefläche mit leichtem oder dichtem Gelände dazwischen, in der weder Schütze noch Ziel steht, und kreuzt jede mögliche Sichtlinie diese Fläche?',o:[['Ja','obs'],['Nein','so']]},
   obs:{r:'Verdeckt: Die Modelle sehen sich nicht.'},
   so:{q:'Kannst du eine gerade, 1 mm dünne Linie von irgendeinem Teil des Schützen zu irgendeinem Teil eines Zielmodells ziehen? Durch Fenster und Türen von dichtem Gelände zählt sie nur oberhalb 3" Höhe.',o:[['Ja','vis'],['Nein','nvis']]},
@@ -307,7 +308,7 @@ const REF=[
  ['Extra Attacks','24.11','Wird zusätzlich zu einer anderen Nahkampfwaffe eingesetzt.'],
  ['Hazardous','24.15','Nach dem Schießen bzw. Kämpfen ein Hazard-Wurf pro Waffe.'],
  ['Heavy','24.16','+1 auf Treffer, wenn die Einheit nicht im Nahkampf ist, nicht diesen Zug aufgestellt wurde und kein Modell mehr als 3" bewegt hat.'],
- ['Ignores Cover','24.18','Das Ziel bekommt keine Deckung.'],
+ ['Ignores Cover','24.18','Das Ziel bekommt keine Deckung. Wirkungslos gegen Einheiten mit Stealth.'],
  ['Indirect Fire','24.19','Darf nicht sichtbare Ziele beschießen (siehe Hilfe „Schussart“).'],
  ['Lance','24.21','+1 auf Wundwurf, wenn die Einheit diesen Zug angegriffen hat.'],
  ['Lethal Hits','24.23','Ein kritischer Treffer darf automatisch verwunden (dann kein Wundwurf).'],
@@ -329,8 +330,11 @@ const REF=[
  ['Leader / Support','19, 24.22, 24.34','Vor der Schlacht an eine erlaubte Leibwache anschließen (je höchstens 1 Leader und 1 Support). Danach gilt alles als eine Einheit; Attacken nutzen die höchste T der Leibwache.'],
  ['Lone Operative','24.24','Ohne angeschlossenen Anführer nur für Gegner innerhalb 12" sichtbar.'],
  ['Scouts X"','24.31–24.32','Vor der Schlacht: aus der Reserve in der eigenen Zone aufstellen oder bis X" bewegen; danach mehr als 8" von allen Gegnern. Danach kein Einsteigen.'],
- ['Stealth','24.33','Gegen Fernkampf immer Deckung.'],
- ['Super-heavy Walker','24.35','Bewegt sich durch Modelle (außer TITANIC) und Gelände bis 4" Höhe.'],
+ ['Stealth','24.33','Gegen Fernkampf immer Deckung, auch gegen [IGNORES COVER].'],
+ ['Super-heavy Walker','24.35','Bewegt sich durch Modelle (außer TITANIC) und Gelände bis 4" Höhe. Kann für eine Bewegung MOBILE werden; danach W6, bei einer 1 erleidet die Einheit W3 tödliche Wunden.'],
+ ['Damaged X','24.39','Solange das Modell höchstens X LP übrig hat: -1 auf Trefferwürfe.'],
+ ['Gone to Ground','13.11.01','Verdeckt dichtes Gelände ein verstecktes Modell teilweise, ist es nur bis 12" statt 15" sichtbar.'],
+ ['Assault / Shock Disembark','18.06–18.07','Besondere Ausstiegsarten, vollständig innerhalb 3" vom Transporter. Assault: nicht, wenn der Transporter diese Phase Vorstoß oder Zurückweichen gemacht hat. Shock: danach diesen Zug kein Angriff.'],
  ['Tödliche Wunden','06.02','Je 1 LP ohne Rettungswurf; Reihenfolge siehe Hilfe „Schaden verteilen“.'],
  ['Hazard-Wurf','06.03','W6 pro Wurf, 1–2 misslingt: 1 tödliche Wunde, 3 wenn die Einheit nur aus MONSTER/VEHICLE besteht.'],
  ['Battle-shock','01.07, 08.03','2W6 ≥ Ld bestanden. Geschockt: OC „–“, keine Stratagems, keine Actions; Zurückweichen nur als verzweifelte Flucht.'],
@@ -362,15 +366,16 @@ function refHtml(side){const q=(S.q[side]||'').toLowerCase();
 
 /* ---------- Deckungshilfe (13.08, 13.09, 22.05, 24.18, 24.33) ---------- */
 const CQ=[
+ {k:'sl',q:'Hat das Ziel die Fähigkeit Stealth?',h:'Stealth gibt immer Deckung, auch gegen [IGNORES COVER].',yes:'cover',ref:'24.33, 24.18'},
  {k:'ig',q:'Hat die Waffe die Fähigkeit [IGNORES COVER]?',yes:'no',ref:'24.18'},
- {k:'st',q:'Hat das Ziel die Fähigkeit Stealth, liegt es in einer Rauchwand (Smokescreen) oder schießt du indirekt ([INDIRECT FIRE])?',yes:'cover',ref:'24.33, 15.10, 10.07'},
+ {k:'st',q:'Liegt das Ziel in einer Rauchwand (Smokescreen) oder schießt du indirekt ([INDIRECT FIRE])?',yes:'cover',ref:'15.10, 10.07'},
  {k:'a',q:'Ist jedes Modell des Ziels INFANTRY, BEASTS oder SWARM und steht innerhalb einer Geländefläche?',h:'Innerhalb heißt: auf der Base bzw. Fläche des Geländes. Ein einziges Modell außerhalb reicht, dann weiter zur nächsten Frage.',yes:'cover',ref:'13.08'},
  {k:'b',q:'Und jedes Modell, auf das das nicht zutrifft: Ist es für den Schützen nicht vollständig sichtbar, weil Gelände oder eine verdeckende Geländefläche dazwischen liegt?',h:'Vollständig sichtbar heißt: jeder Teil, der dem Schützen zugewandt ist, ist zu sehen. Schaut vom Schützen aus auf Augenhöhe der Modelle.',yes:'cover',no:'no',ref:'13.08, 13.10'}];
 function coverResult(c){for(const x of CQ){if(c[x.k]===undefined)return null;if(c[x.k]&&x.yes)return x.yes;if(!c[x.k]&&x.no)return x.no}return null}
 function coverHtml(){const c=S.cov;
- if(!c)return `<button class="btn pc" data-cv="open">Deckung prüfen<small>4 kurze Fragen pro Ziel, danach der fertige BS-Wert</small></button>`;
+ if(!c)return `<button class="btn pc" data-cv="open">Deckung prüfen<small>Bis zu 5 kurze Fragen pro Ziel, danach der fertige BS-Wert</small></button>`;
  let h='<div class="cov"><h3 style="font-size:16px;color:var(--brass)">Hat das Ziel Deckung?</h3>';
- h+=`<p class="note" style="font-size:13.5px">Vorab: Kannst du das Ziel überhaupt sehen? Infanterie in dichtem Gelände, die diesen und den letzten Zug nicht geschossen hat, ist versteckt und nur bis 15" Entfernung sichtbar (13.09).</p>`;
+ h+=`<p class="note" style="font-size:13.5px">Vorab: Kannst du das Ziel überhaupt sehen? Infanterie in leichtem oder dichtem Gelände, die diesen und den letzten Zug nicht geschossen hat, ist versteckt und nur bis 15" Entfernung sichtbar – bis 12", wenn dichtes Gelände sie teilweise verdeckt (13.09, 13.11.01).</p>`;
  const res=coverResult(c);
  for(const x of CQ){if(c[x.k]===undefined){if(!res)h+=`<div class="q">${x.q}${x.h?`<small>${x.h}</small>`:''}</div><div class="acts"><button class="btn pc" data-cv="${x.k}" data-val="1">Ja</button><button class="btn" data-cv="${x.k}" data-val="0">Nein</button></div>`;break}
    h+=`<p class="done">${x.q} <b>${c[x.k]?'Ja':'Nein'}</b></p>`;}
