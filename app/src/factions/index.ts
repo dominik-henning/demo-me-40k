@@ -23,23 +23,20 @@ export const factionStrat = (k: FactionStratKey): FactionStratagem | undefined =
 export const maxDp = (pts: Points): number => (pts === 1000 ? 2 : 3);
 export const sumDp = (a: ArmyChoice): number => chosenDetachments(a).reduce((n, d) => n + d.dp, 0);
 
+/** Zwei gewählte Kontingente mit demselben „Unique“-Merkmal (z. B. Shield Host) schließen sich aus. */
+function uniqueClash(ds: Detachment[]): string {
+  const dup = ds.find((d, i) => d.unique && ds.findIndex((x) => x.unique === d.unique) !== i);
+  return dup?.unique ? `Nur ein Kontingent vom Typ ${dup.unique} erlaubt.` : '';
+}
+
 /** Leerer String = gültig. Bei 1000 Punkten darf ein einzelnes 3-DP-Kontingent gewählt werden (25.04). */
 export function armyError(a: ArmyChoice, pts: Points): string {
   if (!getFaction(a.faction)) return '';
   const ds = chosenDetachments(a);
   if (!ds.length) return 'Wähle mindestens ein Kontingent.';
+  const clash = uniqueClash(ds);
+  if (clash) return clash;
   const sum = sumDp(a);
   if (sum <= maxDp(pts) || (ds.length === 1 && ds[0].dp === 3)) return '';
   return `Zu viele Kontingente: ${sum} DP, erlaubt sind ${maxDp(pts)}.`;
-}
-
-/** Hinweis, wenn mehrere Kontingente dasselbe „Unique“-Merkmal tragen. */
-export function uniqueHint(a: ArmyChoice): string {
-  const seen = new Set<string>();
-  for (const d of chosenDetachments(a)) {
-    if (!d.unique) continue;
-    if (seen.has(d.unique)) return `Mehrere Kontingente haben das Merkmal „Unique: ${d.unique}“. Prüft in der offiziellen App, ob ihr sie zusammen nehmen dürft.`;
-    seen.add(d.unique);
-  }
-  return '';
 }

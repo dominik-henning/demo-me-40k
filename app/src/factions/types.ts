@@ -27,7 +27,7 @@ export interface Detachment {
   name: string;
   /** Detachment Points (25.03) */
   dp: number;
-  /** Merkmal „Unique: …“ */
+  /** Merkmal „Unique: …“: höchstens ein Kontingent mit demselben Merkmal pro Armee */
   unique?: string;
   stratagems: FactionStratagem[];
 }

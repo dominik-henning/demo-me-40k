@@ -140,6 +140,13 @@ test('Die Ansicht gehört dem Spieler, der gerade handeln muss', () => {
 });
 
 /* ---------- Fraktionen ---------- */
+test('Shield Hosts sind nicht miteinander kombinierbar, mit anderen Kontingenten schon', () => {
+  const hosts = FACTIONS[0].detachments.filter((d) => d.unique === 'Shield Host').map((d) => d.id);
+  assert.equal(hosts.length, 6);
+  for (const a of hosts) for (const b of hosts) if (a !== b) assert.match(armyError(custodes(a, b), 2000), /Shield Host/);
+  assert.equal(armyError(custodes('solar-watch', 'lions', 'moritoi'), 2000), '');
+});
+
 const custodes = (...detachments: string[]) => ({ faction: 'adeptus-custodes', detachments });
 const vsCustodes = (...d: string[]) => newGame({ pts: 2000, first: 'teal', missionId: 'freies-spiel', armies: { red: custodes(...d) } });
 const key = (s: GameState, side: Side, name: string): StratKey => factionStrats(s, side).find((f) => f.name === name)!.key;
@@ -187,10 +194,10 @@ test('Ohne Fraktion gibt es nur allgemeine Stratagems, nicht gewählte Kontingen
 });
 
 test('Custodes-Stratagems gelten nur in ihrer Phase und im richtigen Zug', () => {
-  let s = rich(toPhase(vsCustodes('emperors-chosen', 'aquilan'), 'shooting'));
+  let s = rich(toPhase(vsCustodes('emperors-chosen', 'grav-assault'), 'shooting'));
   while (currentStep(s)!.id !== 'sh-shoot') s = next(s);
   const aur = key(s, 'red', 'In Auramite Clad');
-  const tip = key(s, 'red', 'Tip of the Talon');
+  const tip = key(s, 'red', 'Advanced Stabilisers');
   assert.equal(canUse(s, 'red', aur), '');
   assert.deepEqual(reactionCues(s, 'red').map((f) => f.name), ['In Auramite Clad']);
   assert.equal(canUse(s, 'red', tip), 'nur im eigenen Zug');
@@ -203,12 +210,12 @@ test('Custodes-Stratagems gelten nur in ihrer Phase und im richtigen Zug', () =>
 });
 
 test('Gravimetric Grenade wird vor den Angriffen gefragt, Selfless Service danach', () => {
-  let s = rich(toPhase(vsCustodes('solar-watch', 'emissaries'), 'charge'));
+  let s = rich(toPhase(vsCustodes('solar-watch'), 'charge'));
   assert.equal(currentStep(s)!.id, 'ch-start');
   assert.equal(activeSide(s), 'red');
   s = reduce(s, { type: 'strat', side: 'red', k: key(s, 'red', 'Gravimetric Grenade') });
   assert.equal(currentStep(s)!.id, 'ch-charge');
-  s = next(s);
+  s = next(rich(toPhase(vsCustodes('emissaries'), 'charge')));
   assert.equal(currentStep(s)!.id, 'ch-heroic');
   assert.ok(usableOpts(s, currentStep(s)!).includes(key(s, 'red', 'Selfless Service')));
   assert.equal(currentStep(toPhase(start(), 'charge'))!.id, 'ch-charge', 'ohne Kontingent keine Zusatzfrage');

@@ -1,4 +1,4 @@
-import { armyError, chosenDetachments, FACTIONS, getFaction, maxDp, sumDp, uniqueHint, type ArmyChoice } from '../factions';
+import { armyError, chosenDetachments, FACTIONS, getFaction, maxDp, sumDp, type ArmyChoice } from '../factions';
 import type { Points } from '../game/types';
 
 interface Props {
@@ -13,7 +13,6 @@ interface Props {
 export function ArmyPicker({ label, tone, pts, value, onChange }: Props) {
   const f = getFaction(value.faction);
   const err = armyError(value, pts);
-  const hint = uniqueHint(value);
   const toggle = (id: string) => onChange({
     ...value,
     detachments: value.detachments.includes(id) ? value.detachments.filter((x) => x !== id) : [...value.detachments, id],
@@ -33,17 +32,17 @@ export function ArmyPicker({ label, tone, pts, value, onChange }: Props) {
           <div className="dets">
             {f.detachments.map((d) => {
               const on = value.detachments.includes(d.id);
-              const blocked = !on && !!armyError({ ...value, detachments: [...value.detachments, d.id] }, pts);
+              const why = on ? '' : armyError({ ...value, detachments: [...value.detachments, d.id] }, pts);
+              const blocked = !!why;
               return (
                 <label key={d.id} className={`det ${on ? 'on' : ''} ${blocked ? 'off' : ''}`}>
                   <input type="checkbox" checked={on} disabled={blocked} onChange={() => toggle(d.id)} />
-                  <span>{d.name}<small>{d.dp} DP · {d.stratagems.length} Stratagems{d.unique ? ` · ${d.unique}` : ''}</small></span>
+                  <span>{d.name}<small>{d.dp} DP · {d.stratagems.length} Stratagems{d.unique ? ` · ${d.unique}` : ''}{why && <><br />{why}</>}</small></span>
                 </label>
               );
             })}
           </div>
           {err && <p className="small warn">{err}</p>}
-          {hint && <p className="small warn">{hint}</p>}
         </fieldset>
       )}
     </div>
