@@ -152,6 +152,7 @@ export const STEP_BODY: Record<string, (p: StepProps) => ReactNode> = {
       <Counter label="Einheiten fertig" value={game.sides[side].shot} onAdd={() => onCount('shot')} />
     </>
   ),
+  'ch-start': () => <p>Gleich sagt der Gegner seine Angriffe an. Du darfst jetzt noch reagieren.</p>,
   'ch-charge': () => (
     <>
       <p>Eine Einheit darf angreifen, wenn ein Gegner <b>≤ 12"</b> entfernt ist und sie diesen Zug <b>keinen Vorstoß</b> gemacht hat und <b>nicht zurückgewichen</b> ist.</p>

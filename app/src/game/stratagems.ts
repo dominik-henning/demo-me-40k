@@ -1,16 +1,18 @@
-import type { StratKey } from './types';
+import { factionStrat } from '../factions';
+import type { FactionStratKey } from '../factions/types';
+import type { CoreStratKey, StratKey } from './types';
 
 export interface Stratagem {
   name: string;
   cp: number;
   /** own = nur im eigenen Zug, opp = nur im Zug des Gegners, any = beides */
-  who: 'own' | 'opp' | 'any';
+  who?: 'own' | 'opp' | 'any';
   ref: string;
   text: string;
 }
 
 /** Core Stratagems der 11. Edition (Regel 15), in eigenen Worten. */
-export const STRATAGEMS: Record<StratKey, Stratagem> = {
+export const STRATAGEMS: Record<CoreStratKey, Stratagem> = {
   reroll: { name: 'Command Re-roll', cp: 1, who: 'any', ref: '15.02', text: 'Direkt nach einem eigenen Vorstoß-, Angriffs-, Schadens-, Hazard-, Treffer-, Rettungs- oder Wundwurf: einen Würfel neu werfen (Angriffswurf immer komplett).' },
   epic: { name: 'Epic Challenge', cp: 1, who: 'any', ref: '15.03', text: 'Wenn eine eigene CHARACTER-Einheit zum Kämpfen gewählt wurde: ihre Nahkampfwaffen bekommen [PRECISION].' },
   brave: { name: 'Insane Bravery', cp: 1, who: 'own', ref: '15.04', text: 'Vor einem Battle-shock-Test: Er gelingt automatisch. Nicht für Einheiten, die schon geschockt sind. Nur einmal pro Schlacht.' },
@@ -23,4 +25,13 @@ export const STRATAGEMS: Record<StratKey, Stratagem> = {
   counter: { name: 'Counteroffensive', cp: 2, who: 'opp', ref: '15.12', text: 'Direkt nachdem eine gegnerische Einheit zugeschlagen hat: eine deiner Einheiten kämpft als Nächstes.' },
 };
 
-export const STRAT_KEYS = Object.keys(STRATAGEMS) as StratKey[];
+export const STRAT_KEYS = Object.keys(STRATAGEMS) as CoreStratKey[];
+
+export const isFactionKey = (k: StratKey): k is FactionStratKey => k.startsWith('f:');
+
+/** Allgemeines oder Fraktions-Stratagem nachschlagen. */
+export function strat(k: StratKey): Stratagem {
+  if (!isFactionKey(k)) return STRATAGEMS[k];
+  const f = factionStrat(k);
+  return f ? { name: f.name, cp: f.cp, ref: 'Kontingent', text: f.text } : { name: k, cp: 0, ref: '', text: '' };
+}

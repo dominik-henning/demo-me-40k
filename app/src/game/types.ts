@@ -1,3 +1,5 @@
+import type { FactionStratKey } from '../factions/types';
+
 export type Side = 'teal' | 'red';
 export const SIDES: Side[] = ['teal', 'red'];
 export const other = (s: Side): Side => (s === 'teal' ? 'red' : 'teal');
@@ -5,9 +7,10 @@ export const other = (s: Side): Side => (s === 'teal' ? 'red' : 'teal');
 export type Phase = 'pre' | 'command' | 'movement' | 'shooting' | 'charge' | 'fight' | 'end';
 export const BATTLE_PHASES: Exclude<Phase, 'pre'>[] = ['command', 'movement', 'shooting', 'charge', 'fight', 'end'];
 
-export type StratKey =
+export type CoreStratKey =
   | 'reroll' | 'epic' | 'brave' | 'expl' | 'crush'
   | 'ingress' | 'overwatch' | 'smoke' | 'heroic' | 'counter';
+export type StratKey = CoreStratKey | FactionStratKey;
 
 export type HelpId =
   | 'halfstr' | 'fallback' | 'terrain' | 'disembark' | 'reserve'
@@ -23,6 +26,9 @@ export interface SideState {
   used: Partial<Record<StratKey, true>>;
   /** Insane Bravery ist nur einmal pro Schlacht erlaubt (15.04). */
   braveUsed: boolean;
+  /** Fraktion ('' = nur allgemeine Stratagems) und ihre Kontingente */
+  faction: string;
+  detachments: string[];
   moved: number;
   shot: number;
 }
@@ -72,4 +78,4 @@ export type Action =
   | { type: 'adjust'; side: Side; key: 'cp' | 'vp' | 'obj'; delta: number }
   | { type: 'count'; side: Side; key: 'moved' | 'shot' }
   | { type: 'strat'; side: Side; k: StratKey; extra?: number }
-  | { type: 'fight'; side: Side; act: 'hit' | 'none' | 'co' | 'nco' };
+  | { type: 'fight'; side: Side; act: 'hit' | 'none' | 'co' | 'nco'; k?: StratKey };

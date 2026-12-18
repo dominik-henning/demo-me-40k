@@ -1,7 +1,14 @@
 import type { Session } from './game/engine';
+import type { GameState } from './game/types';
 
 const KEY = 'kommandotisch.session.v1';
 const ROT_KEY = 'kommandotisch.rotate.v1';
+
+/** Spielstände von vor der Fraktionswahl haben noch keine Armee. */
+export function withArmies(g: GameState): GameState {
+  const fix = (sd: GameState['sides']['teal']) => ({ ...sd, faction: sd.faction ?? '', detachments: sd.detachments ?? [] });
+  return { ...g, sides: { teal: fix(g.sides.teal), red: fix(g.sides.red) } };
+}
 
 /** Spielstand im Gerät speichern. localStorage funktioniert im Browser und in der Capacitor-WebView. */
 export function loadSession(): Session | null {
@@ -10,7 +17,7 @@ export function loadSession(): Session | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as Session;
     if (!s?.present || s.present.v !== 1 || !Array.isArray(s.past)) return null;
-    return s;
+    return { present: withArmies(s.present), past: s.past.map(withArmies) };
   } catch {
     return null;
   }

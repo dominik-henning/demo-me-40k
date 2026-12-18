@@ -1,18 +1,23 @@
 import { useState } from 'react';
+import { armyError, NO_ARMY, type ArmyChoice } from '../factions';
 import { MISSIONS } from '../missions';
 import { PHASE_NAME } from '../game/engine';
+import { ArmyPicker } from './ArmyPicker';
 import type { GameState, Points, Side } from '../game/types';
 
 interface Props {
   saved: GameState | null;
   onResume: () => void;
-  onStart: (o: { pts: Points; first: Side; missionId: string }) => void;
+  onStart: (o: { pts: Points; first: Side; missionId: string; armies: Record<Side, ArmyChoice> }) => void;
 }
 
 export function Setup({ saved, onResume, onStart }: Props) {
   const [pts, setPts] = useState<Points>(1000);
   const [first, setFirst] = useState<Side | null>(null);
   const [missionId, setMissionId] = useState(MISSIONS[0].id);
+
+  const [armies, setArmies] = useState<Record<Side, ArmyChoice>>({ red: NO_ARMY, teal: NO_ARMY });
+  const armiesOk = !armyError(armies.red, pts) && !armyError(armies.teal, pts);
 
   return (
     <div className="overlay" role="dialog" aria-label="Spiel vorbereiten">
@@ -53,6 +58,15 @@ export function Setup({ saved, onResume, onStart }: Props) {
         </div>
 
         <div>
+          <h3>Welche Armeen spielt ihr?</h3>
+          <p className="small">Mit Fraktion und Kontingenten zeigt die App neben den allgemeinen auch eure eigenen Stratagems an.</p>
+          <div className="armies">
+            <ArmyPicker label="Rot" tone="tred" pts={pts} value={armies.red} onChange={(a) => setArmies({ ...armies, red: a })} />
+            <ArmyPicker label="Türkis" tone="tteal" pts={pts} value={armies.teal} onChange={(a) => setArmies({ ...armies, teal: a })} />
+          </div>
+        </div>
+
+        <div>
           <h3>Wer beginnt?</h3>
           <p className="small">Würfelt jeder einen W6 und tippt den Gewinner an. Er hat in jeder Runde den ersten Zug.</p>
           <div className="opt" style={{ marginTop: 10 }}>
@@ -61,9 +75,10 @@ export function Setup({ saved, onResume, onStart }: Props) {
           </div>
         </div>
 
-        <button className="go" disabled={!first} onClick={() => first && onStart({ pts, first, missionId })}>
+        <button className="go" disabled={!first || !armiesOk} onClick={() => first && onStart({ pts, first, missionId, armies })}>
           {saved && !saved.over ? 'Neue Partie beginnen' : 'Weiter zur Vorbereitung'}
         </button>
+        {!armiesOk && <p className="small warn">Prüft oben noch die Kontingente eurer Armeen.</p>}
         <p className="small">Inoffizielle Fan-App, nicht mit Games Workshop verbunden. Regeln in eigenen Worten nach den Core Rules der 11. Edition – im Zweifel gilt das Regelbuch.</p>
       </div>
     </div>

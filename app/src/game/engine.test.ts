@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { activeSide, canUse, currentStep, isBusy, newGame, reduce, sessionReduce, usableOpts } from './engine';
-import type { GameState, Side } from './types';
+import { armyError, chosenDetachments, FACTIONS } from '../factions';
+import { STRAT_KEYS } from './stratagems';
+import { counterOptions, factionOptions, factionStrats, reactionCues } from './engine';
+import { withArmies } from '../storage';
+import type { GameState, Side, StratKey } from './types';
 
 const start = (first: Side = 'teal') => newGame({ pts: 1000, first, missionId: 'freies-spiel' });
 const next = (s: GameState) => reduce(s, { type: 'next' });
@@ -133,4 +137,102 @@ test('Die Ansicht gehört dem Spieler, der gerade handeln muss', () => {
   assert.equal(activeSide(s), 'teal');
   s = reduce(s, { type: 'fight', side: 'teal', act: 'hit' });
   assert.equal(activeSide(s), s.fight!.counter ?? s.fight!.picker);
+});
+
+/* ---------- Fraktionen ---------- */
+const custodes = (...detachments: string[]) => ({ faction: 'adeptus-custodes', detachments });
+const vsCustodes = (...d: string[]) => newGame({ pts: 2000, first: 'teal', missionId: 'freies-spiel', armies: { red: custodes(...d) } });
+const key = (s: GameState, side: Side, name: string): StratKey => factionStrats(s, side).find((f) => f.name === name)!.key;
+const rich = (s: GameState) => reduce(s, { type: 'adjust', side: 'red', key: 'cp', delta: 10 });
+
+test('Fraktionsdaten: Schlüssel eindeutig, jeder Schritt existiert, jedes Stratagem wird irgendwo angeboten', () => {
+  const known = ['cmd-shock', 'cmd-abilities', 'mv-move', 'mv-react', 'sh-smoke', 'sh-shoot', 'ch-start', 'ch-charge', 'ch-heroic', 'ft-pile', 'ft-fight', 'ft-cons'];
+  const keys = FACTIONS.flatMap((f) => f.detachments.flatMap((d) => d.stratagems.map((s) => s.key)));
+  assert.equal(new Set(keys).size, keys.length);
+  for (const f of FACTIONS) for (const d of f.detachments) {
+    for (const st of d.stratagems) for (const id of st.steps ?? []) assert.ok(known.includes(id), `${st.name}: ${id}`);
+    const offered = new Set<string>();
+    for (const first of ['teal', 'red'] as Side[]) {
+      let s = newGame({ pts: 2000, first, missionId: 'freies-spiel', armies: { red: { faction: f.id, detachments: [d.id] } } });
+      for (let guard = 0; guard < 400 && s.round < 2; guard++) {
+        s = { ...s, sides: { ...s.sides, red: { ...s.sides.red, cp: 10 } } };
+        for (const k of factionOptions(s, 'red')) offered.add(k);
+        for (const k of currentStep(s)?.ask ?? []) offered.add(k);
+        if (s.phase === 'fight' && s.turn === 'teal') for (const k of counterOptions(s, 'red')) offered.add(k);
+        s = advance(s);
+      }
+    }
+    for (const st of d.stratagems) assert.ok(offered.has(st.key), `${d.name}: ${st.name} wird nie angeboten`);
+  }
+});
+
+test('Kontingente: Detachment Points begrenzen die Auswahl', () => {
+  assert.equal(armyError({ faction: '', detachments: [] }, 1000), '');
+  assert.notEqual(armyError(custodes(), 1000), '');
+  assert.equal(armyError(custodes('lions', 'moritoi'), 1000), '');
+  assert.notEqual(armyError(custodes('lions', 'moritoi', 'solar-watch'), 1000), '');
+  assert.equal(armyError(custodes('lions', 'moritoi', 'solar-watch'), 2000), '');
+  assert.equal(armyError(custodes('guardians'), 1000), '', 'einzelnes 3-DP-Kontingent ist auch bei 1000 Punkten erlaubt');
+  assert.notEqual(armyError(custodes('guardians', 'lions'), 2000), '');
+  assert.equal(chosenDetachments(custodes('lions')).length, 1);
+});
+
+test('Ohne Fraktion gibt es nur allgemeine Stratagems, nicht gewählte Kontingente sind gesperrt', () => {
+  const plain = start();
+  assert.equal(factionStrats(plain, 'red').length, 0);
+  assert.equal(STRAT_KEYS.length, 10);
+  const s = rich(toPhase(vsCustodes('lions'), 'shooting'));
+  const aur = key(vsCustodes('emperors-chosen'), 'red', 'In Auramite Clad');
+  assert.equal(canUse(s, 'red', aur), 'Kontingent nicht gewählt');
+});
+
+test('Custodes-Stratagems gelten nur in ihrer Phase und im richtigen Zug', () => {
+  let s = rich(toPhase(vsCustodes('emperors-chosen', 'aquilan'), 'shooting'));
+  while (currentStep(s)!.id !== 'sh-shoot') s = next(s);
+  const aur = key(s, 'red', 'In Auramite Clad');
+  const tip = key(s, 'red', 'Tip of the Talon');
+  assert.equal(canUse(s, 'red', aur), '');
+  assert.deepEqual(reactionCues(s, 'red').map((f) => f.name), ['In Auramite Clad']);
+  assert.equal(canUse(s, 'red', tip), 'nur im eigenen Zug');
+  const cp = s.sides.red.cp;
+  s = reduce(s, { type: 'strat', side: 'red', k: aur });
+  assert.equal(s.sides.red.cp, cp - 1);
+  assert.equal(canUse(s, 'red', aur), 'diese Phase schon genutzt');
+  s = toPhase(s, 'charge');
+  assert.equal(canUse(s, 'red', aur), 'nicht in dieser Phase');
+});
+
+test('Gravimetric Grenade wird vor den Angriffen gefragt, Selfless Service danach', () => {
+  let s = rich(toPhase(vsCustodes('solar-watch', 'emissaries'), 'charge'));
+  assert.equal(currentStep(s)!.id, 'ch-start');
+  assert.equal(activeSide(s), 'red');
+  s = reduce(s, { type: 'strat', side: 'red', k: key(s, 'red', 'Gravimetric Grenade') });
+  assert.equal(currentStep(s)!.id, 'ch-charge');
+  s = next(s);
+  assert.equal(currentStep(s)!.id, 'ch-heroic');
+  assert.ok(usableOpts(s, currentStep(s)!).includes(key(s, 'red', 'Selfless Service')));
+  assert.equal(currentStep(toPhase(start(), 'charge'))!.id, 'ch-charge', 'ohne Kontingent keine Zusatzfrage');
+});
+
+test('Indomitable Guardians: auch mit 1 CP darf nach einem Schlag geantwortet werden', () => {
+  let s = toPhase(vsCustodes('shadowkeepers'), 'fight');
+  s = { ...s, sides: { ...s.sides, red: { ...s.sides.red, cp: 1 } } };
+  s = next(s);
+  s = reduce(s, { type: 'fight', side: 'teal', act: 'hit' });
+  assert.equal(s.fight!.counter, 'red');
+  const k = key(s, 'red', 'Indomitable Guardians');
+  assert.deepEqual(counterOptions(s, 'red'), [k]);
+  s = reduce(s, { type: 'fight', side: 'red', act: 'co', k });
+  assert.equal(s.sides.red.cp, 0);
+  assert.equal(s.fight!.picker, 'red');
+  assert.equal(s.fight!.counter, null);
+});
+
+test('Alte Spielstände ohne Fraktion bleiben spielbar', () => {
+  const old = JSON.parse(JSON.stringify(toPhase(start(), 'shooting')));
+  for (const k of ['teal', 'red']) { delete old.sides[k].faction; delete old.sides[k].detachments; }
+  let s = withArmies(old);
+  let guard = 2000;
+  while (!s.over && guard--) s = advance(s);
+  assert.ok(s.over);
 });

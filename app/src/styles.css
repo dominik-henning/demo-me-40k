@@ -155,3 +155,25 @@ h1, h2, h3 { font-family: var(--display); }
   .who { flex: 1; }
   .opt { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Armeewahl und Kontingente ---------- */
+.armies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; align-items: start; }
+.army { background: var(--sl2); border: 2px solid #34405a; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.army > label b { display: block; font: 700 20px var(--display); margin-bottom: 6px; }
+.army select { width: 100%; min-height: 48px; font: 16px var(--text); color: var(--bone); background: var(--deep); border: 1px solid #3a4662; border-radius: 8px; padding: 10px 12px; text-overflow: ellipsis; }
+.army select:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.army fieldset { border: 0; }
+.army legend { font-size: 14.5px; color: var(--dim); margin-bottom: 8px; }
+.army legend b { color: var(--brass); white-space: nowrap; }
+.dets { display: flex; flex-direction: column; gap: 6px; }
+.det { display: flex; gap: 10px; align-items: center; background: var(--sl3); border-radius: 8px; padding: 8px 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.det.on { background: #3a3528; box-shadow: inset 0 0 0 2px var(--brass); }
+.det.off { opacity: .45; cursor: not-allowed; }
+.det input { width: 22px; height: 22px; flex: none; accent-color: var(--brass); }
+.det small { display: block; font-weight: 400; font-size: 13px; color: var(--dim); }
+.warn { color: #e8b86a; margin-top: 8px; }
+.facl { font-size: 13.5px; color: var(--brass); }
+.strat h4, .fstrat h4 { font: 600 14px var(--display); color: var(--brass); }
+.strat h4 { margin-top: 6px; }
+.fstrat { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(194,154,82,.35); padding-top: 10px; }
+@media (max-width: 820px) { .armies { grid-template-columns: minmax(0, 1fr); } }

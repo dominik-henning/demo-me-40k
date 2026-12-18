@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { fightOver } from '../game/engine';
+import { counterOptions, fightOver } from '../game/engine';
+import { strat } from '../game/stratagems';
 import { other, type Action, type GameState, type Side } from '../game/types';
 import { StratButton } from './StratButton';
 
@@ -17,16 +18,18 @@ export function FightPanel({ game, side, dispatch }: { game: GameState; side: Si
   if (F.counter === side) {
     body = (
       <div className="card ask">
-        <h3>Counteroffensive?</h3>
-        <p>{NAME[o]} hat gerade zugeschlagen. Für 2 CP kämpft eine deiner Einheiten als Nächstes.</p>
+        <h3>Dazwischengehen?</h3>
+        <p>{NAME[o]} hat gerade zugeschlagen. Damit kämpft eine deiner Einheiten als Nächstes:</p>
         <div className="acts">
-          <button className="btn pc" onClick={() => fight('co')}>Ja, 2 CP<small>meine Einheit ist sofort dran</small></button>
+          {counterOptions(game, side).map((k) => (
+            <button key={k} className="btn pc" onClick={() => dispatch({ type: 'fight', side, act: 'co', k })}>{strat(k).name} · {strat(k).cp} CP<small>{strat(k).text}</small></button>
+          ))}
           <button className="btn pri" onClick={() => fight('nco')}>Nein</button>
         </div>
       </div>
     );
   } else if (F.counter) {
-    body = <div className="wait">{NAME[F.counter]} überlegt, ob er mit Counteroffensive antwortet.</div>;
+    body = <div className="wait">{NAME[F.counter]} überlegt, ob er dazwischengeht.</div>;
   } else if (F.picker !== side) {
     body = <div className="wait">{NAME[F.picker]} wählt gerade eine Einheit und schlägt zu.</div>;
   } else {

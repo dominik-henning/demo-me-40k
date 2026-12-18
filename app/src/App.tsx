@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
+import type { ArmyChoice } from './factions';
 import { activeSide, newGame, sessionReduce, type Session } from './game/engine';
 import { other, type Action, type Points, type Side } from './game/types';
 import { loadRotate, loadSession, saveRotate, saveSession } from './storage';
@@ -44,7 +45,7 @@ export function App() {
   const playing = !!sess && !showSetup && !sess.present.over;
   useWakeLock(playing);
 
-  const start = (o: { pts: Points; first: Side; missionId: string }) => {
+  const start = (o: { pts: Points; first: Side; missionId: string; armies: Record<Side, ArmyChoice> }) => {
     dispatch({ type: 'load', session: { present: newGame(o), past: [] } });
     setShowSetup(false);
   };

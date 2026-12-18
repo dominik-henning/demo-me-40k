@@ -1,4 +1,6 @@
-import { STRATAGEMS } from './stratagems';
+import { chosenDetachments, factionStrat, NO_ARMY, type ArmyChoice } from '../factions';
+import type { FactionStratagem, FactionStratKey } from '../factions/types';
+import { isFactionKey, strat } from './stratagems';
 import { getMission } from '../missions';
 import {
   BATTLE_PHASES, other, SIDES,
@@ -10,17 +12,52 @@ export const PHASE_NAME: Record<Phase, string> = {
   charge: 'Angriff', fight: 'Nahkampf', end: 'Zugende',
 };
 
-const freshSide = (): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, moved: 0, shot: 0 });
+const freshSide = (a: ArmyChoice = NO_ARMY): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, faction: a.faction, detachments: [...a.detachments], moved: 0, shot: 0 });
 
-export function newGame(opts: { pts: Points; first: Side; missionId: string }): GameState {
+export function newGame(opts: { pts: Points; first: Side; missionId: string; armies?: Partial<Record<Side, ArmyChoice>> }): GameState {
   const m = getMission(opts.missionId);
   return {
     v: 1, pts: opts.pts, missionId: m.id, battleRounds: m.battleRounds, first: opts.first,
     round: 1, turn: opts.first, ti: 0, phase: 'pre', step: 0,
-    sides: { teal: freshSide(), red: freshSide() },
+    sides: { teal: freshSide(opts.armies?.teal), red: freshSide(opts.armies?.red) },
     fight: null, log: 'Vorbereitung der Schlacht.', flash: {}, over: false,
   };
 }
+
+/* ---------- Stratagems der Kontingente ---------- */
+export const factionStrats = (s: GameState, side: Side): FactionStratagem[] =>
+  chosenDetachments(s.sides[side]).flatMap((d) => d.stratagems)
+    // Dasselbe Stratagem kann in zwei Kontingenten stehen, zählt aber nur einmal.
+    .filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
+
+/** Passt das Stratagem zu Phase und Zug? Leerer String = ja. */
+function timing(s: GameState, side: Side, f: FactionStratagem): string {
+  const t = s.phase === 'pre' || s.phase === 'end' ? undefined : f.at[s.phase];
+  if (!t) return 'nicht in dieser Phase';
+  if (t === 'own' && side !== s.turn) return 'nur im eigenen Zug';
+  if (t === 'opp' && side === s.turn) return 'nur im Zug des Gegners';
+  return '';
+}
+
+/** Was die App dem Spieler im aktuellen Schritt von sich aus zeigt (auch wenn gerade CP fehlen). */
+export function factionOptions(s: GameState, side: Side): FactionStratKey[] {
+  const id = currentStep(s)?.id;
+  if (!id) return [];
+  return factionStrats(s, side).filter((f) => !timing(s, side, f) && (f.steps ? f.steps.includes(id) : true)).map((f) => f.key);
+}
+
+/** Mögliche Reaktionen von `side` mitten in der Aktion des anderen Spielers. */
+export const reactionCues = (s: GameState, side: Side): FactionStratagem[] =>
+  factionOptions(s, side).filter((k) => !canUse(s, side, k)).map((k) => factionStrat(k)!).filter((f) => f.react);
+
+/** Fraktions-Stratagems von `side`, die zu einer Reaktionsfrage gehören. */
+const askFor = (s: GameState, side: Side, step: string): StratKey[] =>
+  factionStrats(s, side).filter((f) => f.steps?.includes(step)).map((f) => f.key);
+
+/** Womit `side` antworten darf, nachdem ein Gegner zugeschlagen hat (15.12 und Kontingente). */
+export const counterOptions = (s: GameState, side: Side): StratKey[] =>
+  (['counter', ...factionStrats(s, side).filter((f) => f.afterEnemyFought).map((f) => f.key)] as StratKey[])
+    .filter((k) => !canUse(s, side, k));
 
 /* ---------- Schritte je Phase ---------- */
 export function stepsFor(s: GameState): StepDef[] {
@@ -45,8 +82,10 @@ export function stepsFor(s: GameState): StepDef[] {
       { id: 'sh-shoot', who: 'act', title: 'Einheiten schießen', strat: ['expl', 'reroll'], help: ['shoottype', 'sight', 'alloc'], ref: '10, 04, 05, 13.08' },
     ];
     case 'charge': return [
+      ...(askFor(s, other(s.turn), 'ch-start').length
+        ? [{ id: 'ch-start', who: 'opp' as const, title: 'Vor den Angriffen reagieren?', ask: askFor(s, other(s.turn), 'ch-start'), ref: 'Kontingent' }] : []),
       { id: 'ch-charge', who: 'act', title: 'Angriffe', strat: ['reroll', 'crush'], help: ['terrain'], ref: '11, 15.06' },
-      { id: 'ch-heroic', who: 'opp', title: 'Gegenangriff?', ask: ['heroic'], ref: '15.11' },
+      { id: 'ch-heroic', who: 'opp', title: 'Gegenangriff?', ask: ['heroic', ...askFor(s, other(s.turn), 'ch-heroic')], ref: '15.11' },
     ];
     case 'fight': return [
       { id: 'ft-pile', who: 'both', title: 'Heranrücken', ref: '12.02–12.03' },
@@ -70,10 +109,15 @@ export function stepSides(s: GameState, st: StepDef): Side[] {
 /** Leerer String = erlaubt, sonst der Grund, warum nicht. */
 export function canUse(s: GameState, side: Side, k: StratKey): string {
   const sd = s.sides[side];
-  const st = STRATAGEMS[k];
+  const st = strat(k);
   if (s.phase === 'pre') return 'erst ab Runde 1';
   if (sd.used[k]) return 'diese Phase schon genutzt';
   if (k === 'brave' && sd.braveUsed) return 'nur einmal pro Schlacht';
+  if (isFactionKey(k)) {
+    const f = factionStrats(s, side).find((x) => x.key === k);
+    const why = f ? timing(s, side, f) : 'Kontingent nicht gewählt';
+    if (why) return why;
+  }
   if (sd.cp < st.cp) return 'zu wenig CP';
   if (st.who === 'own' && side !== s.turn) return 'nur im eigenen Zug';
   if (st.who === 'opp' && side === s.turn) return 'nur im Zug des Gegners';
@@ -145,17 +189,18 @@ function nextStep(s: GameState) {
 
 function useStrat(s: GameState, side: Side, k: StratKey, extra = 0): boolean {
   const sd = s.sides[side];
-  const cost = STRATAGEMS[k].cp + extra;
+  const st = strat(k);
+  const cost = st.cp + extra;
   if (canUse(s, side, k) || sd.cp < cost) return false;
   sd.cp -= cost; sd.used[k] = true;
   if (k === 'brave') sd.braveUsed = true;
-  const name = STRATAGEMS[k].name + (k === 'heroic' && extra ? ' „Into the Fray“' : '');
+  const name = st.name + (k === 'heroic' && extra ? ' „Into the Fray“' : '');
   s.log = `${side === 'teal' ? 'Türkis' : 'Rot'}: ${name} (${cost} CP)`;
-  s.flash[side] = `${name} eingesetzt. ${STRATAGEMS[k].text}${k === 'overwatch' ? ' Würfelt den Beschuss jetzt aus, dann geht es weiter.' : ''}`;
+  s.flash[side] = `${name} eingesetzt. ${st.text}${k === 'overwatch' ? ' Würfelt den Beschuss jetzt aus, dann geht es weiter.' : ''}`;
   return true;
 }
 
-function fightAct(s: GameState, side: Side, act: 'hit' | 'none' | 'co' | 'nco') {
+function fightAct(s: GameState, side: Side, act: 'hit' | 'none' | 'co' | 'nco', k: StratKey = 'counter') {
   const F = s.fight;
   if (!F) return;
   const o = other(side);
@@ -163,7 +208,7 @@ function fightAct(s: GameState, side: Side, act: 'hit' | 'none' | 'co' | 'nco') 
   if (act === 'hit') {
     if (F.picker !== side || F.counter) return;
     s.log = `${side === 'teal' ? 'Türkis' : 'Rot'} hat zugeschlagen.`;
-    if (side === s.turn && !canUse(s, o, 'counter')) F.counter = o;
+    if (side === s.turn && counterOptions(s, o).length) F.counter = o;
     if (!oDone()) F.picker = o;
   } else if (act === 'none') {
     if (F.picker !== side || F.counter) return;
@@ -175,8 +220,8 @@ function fightAct(s: GameState, side: Side, act: 'hit' | 'none' | 'co' | 'nco') 
       if (!F.done[o]) F.picker = o;
     }
   } else if (act === 'co') {
-    if (F.counter !== side) return;
-    useStrat(s, side, 'counter');
+    if (F.counter !== side || !counterOptions(s, side).includes(k)) return;
+    useStrat(s, side, k);
     F.counter = null; F.picker = side;
   } else if (F.counter === side) {
     F.counter = null;
@@ -208,7 +253,7 @@ export function reduce(prev: GameState, a: Action): GameState {
       break;
     }
     case 'fight':
-      fightAct(s, a.side, a.act);
+      fightAct(s, a.side, a.act, a.k);
       break;
   }
   return s;
