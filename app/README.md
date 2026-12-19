@@ -20,7 +20,7 @@ npm run build      # Typprüfung + Produktions-Build nach dist/
 |---|---|
 | `src/game/` | Spiellogik ohne Oberfläche: Typen, Stratagems, Schritte je Phase, Reducer mit Rückgängig, Tests |
 | `src/content/` | Texte: Schrittinhalte, Entscheidungshilfen, Regelverzeichnis |
-| `src/factions/` | Fraktionen mit Kontingenten (Detachments) und ihren Stratagems; neue Fraktion als Datei anlegen und in `index.ts` eintragen. Bisher: Adeptus Custodes (nach Wahapedia, Dezember 2026, in eigenen Worten) |
+| `src/factions/` | Fraktionen mit Kontingenten (Detachments) und ihren Stratagems; neue Fraktion als Datei anlegen und in `index.ts` eintragen. Bisher: Adeptus Custodes und Chaos Knights, letztere mit Armeeregeln (nach Wahapedia, Dezember 2026, in eigenen Worten) |
 | `src/missions/` | Missionen und ihr Datenformat (siehe `src/missions/README.md`) |
 | `src/components/` | Oberfläche: Startbildschirm, Spielerhälften, Leiste, Hilfen, Spielende |
 | `assets/` | Quellbilder für App-Icon und Startbildschirm |

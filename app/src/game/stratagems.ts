@@ -9,6 +9,8 @@ export interface Stratagem {
   who?: 'own' | 'opp' | 'any';
   ref: string;
   text: string;
+  /** Bedingung, unter der es 0 CP kostet */
+  freeIf?: string;
 }
 
 /** Core Stratagems der 11. Edition (Regel 15), in eigenen Worten. */
@@ -33,5 +35,5 @@ export const isFactionKey = (k: StratKey): k is FactionStratKey => k.startsWith(
 export function strat(k: StratKey): Stratagem {
   if (!isFactionKey(k)) return STRATAGEMS[k];
   const f = factionStrat(k);
-  return f ? { name: f.name, cp: f.cp, ref: 'Kontingent', text: f.text } : { name: k, cp: 0, ref: '', text: '' };
+  return f ? { name: f.name, cp: f.cp, ref: 'Kontingent', text: f.text, freeIf: f.freeIf } : { name: k, cp: 0, ref: '', text: '' };
 }

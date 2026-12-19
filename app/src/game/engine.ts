@@ -1,5 +1,5 @@
-import { chosenDetachments, factionStrat, NO_ARMY, type ArmyChoice } from '../factions';
-import type { FactionStratagem, FactionStratKey } from '../factions/types';
+import { chosenDetachments, factionStrat, getFaction, NO_ARMY, type ArmyChoice } from '../factions';
+import type { FactionStratagem, FactionStratKey, RuleNote } from '../factions/types';
 import { isFactionKey, strat } from './stratagems';
 import { getMission } from '../missions';
 import {
@@ -12,7 +12,7 @@ export const PHASE_NAME: Record<Phase, string> = {
   charge: 'Angriff', fight: 'Nahkampf', end: 'Zugende',
 };
 
-const freshSide = (a: ArmyChoice = NO_ARMY): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, faction: a.faction, detachments: [...a.detachments], moved: 0, shot: 0 });
+const freshSide = (a: ArmyChoice = NO_ARMY): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, faction: a.faction, detachments: [...a.detachments], powers: {}, moved: 0, shot: 0 });
 
 export function newGame(opts: { pts: Points; first: Side; missionId: string; armies?: Partial<Record<Side, ArmyChoice>> }): GameState {
   const m = getMission(opts.missionId);
@@ -59,6 +59,64 @@ export const counterOptions = (s: GameState, side: Side): StratKey[] =>
   (['counter', ...factionStrats(s, side).filter((f) => f.afterEnemyFought).map((f) => f.key)] as StratKey[])
     .filter((k) => !canUse(s, side, k));
 
+/* ---------- Armee- und Kontingentregeln ---------- */
+const allPowers = (s: GameState, side: Side) => chosenDetachments(s.sides[side]).some((d) => d.allPowers);
+/** Höchstens zwei neue Fähigkeiten je Runde: eine gewählte oder zwei ausgewürfelte. */
+const PER_ROUND = 2;
+
+export interface PowerOption { id: string; nr: number; title: string; text: string; on: boolean; locked: boolean }
+
+/** Wahl der Armeefähigkeiten in dieser Runde: frei wählbar, alle aktiv (Kontingent) oder nur Anzeige. */
+export function powerOptions(s: GameState, side: Side): { mode: 'none' | 'all' | 'pick' | 'show'; options: PowerOption[] } {
+  const P = getFaction(s.sides[side].faction)?.powers;
+  if (!P) return { mode: 'none', options: [] };
+  const all = allPowers(s, side);
+  const mine = s.sides[side].powers;
+  const mode = all ? 'all' : P.rounds.includes(s.round) ? 'pick' : 'show';
+  const full = Object.values(mine).filter((r) => r === s.round).length >= PER_ROUND;
+  return {
+    mode,
+    options: P.list.map((p, i) => {
+      const r = mine[p.id];
+      return { id: p.id, nr: i + 1, title: p.title, text: p.text, on: all || !!r, locked: mode !== 'pick' || (r ? r !== s.round : full) };
+    }),
+  };
+}
+
+/** Alle Regeln, an die `side` im Lauf der Schlacht erinnert wird, inklusive aktiver Armeefähigkeiten. */
+function rulesOf(s: GameState, side: Side): RuleNote[] {
+  const f = getFaction(s.sides[side].faction);
+  if (!f) return [];
+  const on = powerOptions(s, side).options.filter((o) => o.on).map((o) => o.id);
+  return [
+    ...(f.rules ?? []),
+    ...chosenDetachments(s.sides[side]).flatMap((d) => d.rules ?? []),
+    ...(f.powers ? [f.powers.base, ...f.powers.list.filter((p) => on.includes(p.id))] : []),
+  ];
+}
+
+/** Regeln für den aktuellen Schritt: eigene und die des Gegners, die `side` betreffen. */
+export function factionNotes(s: GameState, side: Side): { own: RuleNote[]; foe: RuleNote[] } {
+  const id = currentStep(s)?.id ?? '';
+  const now = (owner: Side) => rulesOf(s, owner).filter((r) => {
+    const t = r.at[id];
+    return !!t && (t === 'any' || (t === 'own') === (owner === s.turn));
+  });
+  return {
+    own: now(side),
+    // In der Vorbereitung sieht der Spieler am Gerät auch die Regeln des anderen.
+    foe: now(other(side)).filter((r) => r.foe || s.phase === 'pre').map((r) => ({ ...r, text: r.foe ?? r.text })),
+  };
+}
+
+/** Wer zu Beginn der Schlachtrunde etwas zu tun hat (Wahl der Armeefähigkeiten, zusätzliche CP). */
+const roundStart = (s: GameState): StepDef[] => (s.ti !== 0 ? [] : [s.turn, other(s.turn)])
+  .filter((x) => { const f = getFaction(s.sides[x].faction); return f?.powers || f?.roundStart; })
+  .map((x) => {
+    const act = x === s.turn;
+    return { id: act ? 'rd-act' : 'rd-opp', who: act ? 'act' as const : 'opp' as const, title: 'Rundenbeginn', round: true as const, ref: 'Armeeregel' };
+  });
+
 /* ---------- Schritte je Phase ---------- */
 export function stepsFor(s: GameState): StepDef[] {
   const R = s.round;
@@ -70,6 +128,7 @@ export function stepsFor(s: GameState): StepDef[] {
       { id: 'pre-scouts', who: 'both', title: 'Vor dem ersten Zug', ref: '24.31–24.32' },
     ];
     case 'command': return [
+      ...roundStart(s),
       { id: 'cmd-shock', who: 'act', title: 'Battle-shock-Tests', strat: ['brave', 'reroll'], help: ['halfstr'], ref: '08.03, 01.07' },
       { id: 'cmd-abilities', who: 'act', title: 'Kommandofähigkeiten', ref: '08.04, 08.05' },
     ];
@@ -118,7 +177,8 @@ export function canUse(s: GameState, side: Side, k: StratKey): string {
     const why = f ? timing(s, side, f) : 'Kontingent nicht gewählt';
     if (why) return why;
   }
-  if (sd.cp < st.cp) return 'zu wenig CP';
+  const free = isFactionKey(k) && !!factionStrat(k)?.freeIf;
+  if (sd.cp < st.cp && !free) return 'zu wenig CP';
   if (st.who === 'own' && side !== s.turn) return 'nur im eigenen Zug';
   if (st.who === 'opp' && side === s.turn) return 'nur im Zug des Gegners';
   return '';
@@ -239,6 +299,14 @@ export function reduce(prev: GameState, a: Action): GameState {
     case 'adjust':
       s.sides[a.side][a.key] = Math.max(0, s.sides[a.side][a.key] + a.delta);
       break;
+    case 'power': {
+      const o = powerOptions(s, a.side).options.find((x) => x.id === a.id);
+      const st = currentStep(s);
+      if (!o || o.locked || !st?.round || stepSides(s, st)[0] !== a.side) return prev;
+      const mine = s.sides[a.side].powers;
+      if (o.on) delete mine[a.id]; else mine[a.id] = s.round;
+      break;
+    }
     case 'count':
       s.sides[a.side][a.key]++;
       break;

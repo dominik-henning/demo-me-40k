@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { activeSide, canUse, currentStep, isBusy, newGame, reduce, sessionReduce, usableOpts } from './engine';
 import { armyError, chosenDetachments, FACTIONS } from '../factions';
 import { STRAT_KEYS } from './stratagems';
-import { counterOptions, factionOptions, factionStrats, reactionCues } from './engine';
+import { counterOptions, factionNotes, factionOptions, factionStrats, powerOptions, reactionCues } from './engine';
 import { withArmies } from '../storage';
 import type { GameState, Side, StratKey } from './types';
 
@@ -153,11 +153,12 @@ const key = (s: GameState, side: Side, name: string): StratKey => factionStrats(
 const rich = (s: GameState) => reduce(s, { type: 'adjust', side: 'red', key: 'cp', delta: 10 });
 
 test('Fraktionsdaten: Schlüssel eindeutig, jeder Schritt existiert, jedes Stratagem wird irgendwo angeboten', () => {
-  const known = ['cmd-shock', 'cmd-abilities', 'mv-move', 'mv-react', 'sh-smoke', 'sh-shoot', 'ch-start', 'ch-charge', 'ch-heroic', 'ft-pile', 'ft-fight', 'ft-cons'];
+  const known = ['pre-armies', 'end-turn', 'cmd-shock', 'cmd-abilities', 'mv-move', 'mv-react', 'sh-smoke', 'sh-shoot', 'ch-start', 'ch-charge', 'ch-heroic', 'ft-pile', 'ft-fight', 'ft-cons'];
   const keys = FACTIONS.flatMap((f) => f.detachments.flatMap((d) => d.stratagems.map((s) => s.key)));
   assert.equal(new Set(keys).size, keys.length);
   for (const f of FACTIONS) for (const d of f.detachments) {
     for (const st of d.stratagems) for (const id of st.steps ?? []) assert.ok(known.includes(id), `${st.name}: ${id}`);
+    for (const r of [...(f.rules ?? []), ...(d.rules ?? []), ...(f.powers ? [f.powers.base, ...f.powers.list] : [])]) for (const id of Object.keys(r.at)) assert.ok(known.includes(id), `${r.title}: ${id}`);
     const offered = new Set<string>();
     for (const first of ['teal', 'red'] as Side[]) {
       let s = newGame({ pts: 2000, first, missionId: 'freies-spiel', armies: { red: { faction: f.id, detachments: [d.id] } } });
@@ -242,4 +243,57 @@ test('Alte Spielstände ohne Fraktion bleiben spielbar', () => {
   let guard = 2000;
   while (!s.over && guard--) s = advance(s);
   assert.ok(s.over);
+});
+
+const vsKnights = (...detachments: string[]) => newGame({ pts: 2000, first: 'teal', missionId: 'freies-spiel', armies: { red: { faction: 'chaos-knights', detachments } } });
+const titles = (s: GameState, side: Side) => { const n = factionNotes(s, side); return { own: n.own.map((r) => r.title), foe: n.foe.map((r) => r.title) }; };
+const toStep = (s: GameState, id: string, guard = 300) => { while (currentStep(s)!.id !== id && guard--) s = advance(s); assert.equal(currentStep(s)!.id, id); return s; };
+
+test('Harbingers of Dread: Wahl in Runde 1, 2 und 4, höchstens zwei, nie doppelt', () => {
+  const pick = (s: GameState, id: string) => reduce(s, { type: 'power', side: 'red', id });
+  let s = toPhase(vsKnights('lords'), 'command');
+  assert.equal(currentStep(s)!.id, 'rd-opp');
+  assert.equal(activeSide(s), 'red');
+  s = pick(pick(s, 'doom'), 'despair');
+  assert.equal(pick(s, 'dismay'), s, 'dritte Wahl gesperrt');
+  s = pick(pick(s, 'despair'), 'dismay'); // umentschieden
+  assert.deepEqual(s.sides.red.powers, { doom: 1, dismay: 1 });
+  s = next(s);
+  assert.equal(currentStep(s)!.id, 'cmd-shock');
+  assert.equal(pick(s, 'doom'), s, 'nur zu Rundenbeginn');
+  assert.deepEqual(titles(s, 'teal').foe, ['Deathly Terror', 'Dismay']);
+  assert.ok(!titles(toStep(s, 'sh-shoot'), 'teal').foe.includes('Darkness'), 'nicht gewählt');
+  const modes: string[] = ['pick'];
+  for (let r = 2; r <= 5; r++) {
+    while (s.round < r) s = advance(s);
+    modes.push(powerOptions(s, 'red').mode);
+    if (r === 2) { assert.equal(pick(s, 'doom'), s, 'schon aktiv'); s = pick(s, 'darkness'); }
+  }
+  assert.deepEqual(modes, ['pick', 'pick', 'show', 'pick', 'show']);
+  assert.equal(s.sides.red.powers.darkness, 2);
+});
+
+test('Traitoris Lance: alle Dread-Fähigkeiten sofort aktiv', () => {
+  const s = toPhase(vsKnights('traitoris'), 'command');
+  assert.equal(powerOptions(s, 'red').mode, 'all');
+  assert.ok(powerOptions(s, 'red').options.every((o) => o.on && o.locked));
+  assert.deepEqual(titles(toStep(s, 'sh-shoot'), 'teal').foe, ['Darkness']);
+});
+
+test('Claimed for the Dark Gods geht mit Warlord für 0 CP, auch ohne CP', () => {
+  let s = toPhase(vsKnights('lords'), 'end');
+  s = toStep(s, 'cmd-shock');
+  assert.equal(s.turn, 'red');
+  s = { ...s, sides: { ...s.sides, red: { ...s.sides.red, cp: 0 } } };
+  const k = key(s, 'red', 'Claimed for the Dark Gods');
+  assert.equal(reduce(s, { type: 'strat', side: 'red', k }), s);
+  s = reduce(s, { type: 'strat', side: 'red', k, extra: -1 });
+  assert.equal(s.sides.red.cp, 0);
+  assert.equal(canUse(s, 'red', k), 'diese Phase schon genutzt');
+});
+
+test('Ohne Chaos Knights gibt es keinen Rundenbeginn-Schritt und keine Armeeregeln', () => {
+  const s = toPhase(start(), 'command');
+  assert.equal(currentStep(s)!.id, 'cmd-shock');
+  assert.deepEqual(titles(s, 'teal'), { own: [], foe: [] });
 });

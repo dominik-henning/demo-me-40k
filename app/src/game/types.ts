@@ -29,6 +29,8 @@ export interface SideState {
   /** Fraktion ('' = nur allgemeine Stratagems) und ihre Kontingente */
   faction: string;
   detachments: string[];
+  /** Aktive Armeefähigkeiten (z. B. Harbingers of Dread): id → Runde der Wahl */
+  powers: Record<string, number>;
   moved: number;
   shot: number;
 }
@@ -69,6 +71,8 @@ export interface StepDef {
   /** Reaktionsfrage an den wartenden Spieler mit diesen Stratagems */
   ask?: StratKey[];
   fight?: true;
+  /** Beginn der Schlachtrunde: Armeefähigkeiten wählen */
+  round?: true;
   strat?: StratKey[];
   help?: HelpId[];
 }
@@ -78,4 +82,5 @@ export type Action =
   | { type: 'adjust'; side: Side; key: 'cp' | 'vp' | 'obj'; delta: number }
   | { type: 'count'; side: Side; key: 'moved' | 'shot' }
   | { type: 'strat'; side: Side; k: StratKey; extra?: number }
+  | { type: 'power'; side: Side; id: string }
   | { type: 'fight'; side: Side; act: 'hit' | 'none' | 'co' | 'nco'; k?: StratKey };

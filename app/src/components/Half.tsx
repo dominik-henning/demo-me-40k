@@ -9,6 +9,7 @@ import { Reference } from './Reference';
 import { StratButton } from './StratButton';
 import { FightPanel } from './FightPanel';
 import { FactionStrats, ReactionCue } from './FactionStrats';
+import { FactionNotes, RoundStart } from './FactionNotes';
 
 export const SIDE_NAME: Record<Side, string> = { teal: 'Türkis', red: 'Rot' };
 
@@ -47,8 +48,8 @@ export function Half({ game, side, dispatch }: Props) {
   const usedNames = (Object.keys(sd.used) as StratKey[]).map((k) => strat(k).name);
 
   const stratRow = (k: StratKey) => {
-    const why = canUse(game, side, k);
     const s = strat(k);
+    const why = canUse(game, side, k) || (sd.cp < s.cp ? 'zu wenig CP' : '');
     return (
       <button key={k} disabled={!!why} onClick={() => use(k)}>
         <b>{s.name}</b><i>{s.cp} CP</i>
@@ -89,6 +90,7 @@ export function Half({ game, side, dispatch }: Props) {
         <div className="card">
           <h3>Zuschlagen</h3>
           <ReactionCue game={game} side={side} />
+          <FactionNotes game={game} side={side} />
           <FightPanel game={game} side={side} dispatch={dispatch} />
           <FactionStrats game={game} side={side} onUse={use} />
           <p className="ref">Steckt eine kampfberechtigte Einheit nicht (mehr) im Nahkampf – etwa weil ihr Gegner schon tot ist –, macht sie einen Overrun Fight: erst noch einmal bis 3" heranrücken, dann zuschlagen. Dadurch neu verwickelte Gegner dürfen in dieser Phase ebenfalls kämpfen. Wer nur Einheiten hat, die mehr als 5" von allen Gegnern entfernt sind, darf passen.</p>
@@ -96,11 +98,19 @@ export function Half({ game, side, dispatch }: Props) {
           <span className="ref">Regeln {st.ref}</span>
         </div>
       );
+    } else if (st.round) {
+      card = (
+        <div className="card">
+          <h3>Beginn von Runde {game.round}</h3>
+          <RoundStart game={game} side={side} dispatch={dispatch} />
+        </div>
+      );
     } else {
       card = (
         <div className="card">
           <h3>{st.title}</h3>
           <ReactionCue game={game} side={side} />
+          <FactionNotes game={game} side={side} />
           {Body && <Body game={game} side={side} onCount={(key) => dispatch({ type: 'count', side, key })} />}
           {st.strat && act && (
             <div className="acts">{st.strat.map((k) => <StratButton key={k} game={game} side={side} k={k} onUse={use} />)}</div>

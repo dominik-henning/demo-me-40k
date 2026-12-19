@@ -20,6 +20,29 @@ export interface FactionStratagem {
   react?: string;
   /** Wird wie Counteroffensive angeboten, nachdem ein Gegner zugeschlagen hat. */
   afterEnemyFought?: true;
+  /** Unter dieser Bedingung kostet es 0 CP; die App bietet dann beides an. */
+  freeIf?: string;
+}
+
+/** Erinnerung an eine Armee- oder Kontingentregel. */
+export interface RuleNote {
+  title: string;
+  /** Schritt-id → in wessen Zug erinnert wird (aus Sicht des Besitzers) */
+  at: Record<string, Turn>;
+  text: string;
+  /** Fassung für den Gegner, wenn die Regel ihn betrifft */
+  foe?: string;
+}
+
+/** Armeefähigkeiten, die zu Beginn bestimmter Runden dazukommen (z. B. Harbingers of Dread). */
+export interface Powers {
+  title: string;
+  rounds: number[];
+  intro: string;
+  /** Von Anfang an aktiv */
+  base: RuleNote;
+  /** Reihenfolge = Nummer auf dem W6 */
+  list: (RuleNote & { id: string })[];
 }
 
 export interface Detachment {
@@ -29,11 +52,18 @@ export interface Detachment {
   dp: number;
   /** Merkmal „Unique: …“: höchstens ein Kontingent mit demselben Merkmal pro Armee */
   unique?: string;
+  rules?: RuleNote[];
+  /** Alle Powers der Fraktion sind ab Runde 1 aktiv (Paragons of Terror). */
+  allPowers?: true;
   stratagems: FactionStratagem[];
 }
 
 export interface Faction {
   id: string;
   name: string;
+  rules?: RuleNote[];
+  /** Hinweis zu Beginn jeder Schlachtrunde */
+  roundStart?: string;
+  powers?: Powers;
   detachments: Detachment[];
 }

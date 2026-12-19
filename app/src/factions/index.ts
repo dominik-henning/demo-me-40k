@@ -1,9 +1,10 @@
 import type { Points } from '../game/types';
 import { ADEPTUS_CUSTODES } from './adeptusCustodes';
+import { CHAOS_KNIGHTS } from './chaosKnights';
 import type { Detachment, Faction, FactionStratagem, FactionStratKey } from './types';
 
 /** Neue Fraktion: Datei nach dem Muster von ./adeptusCustodes.ts anlegen und hier eintragen. */
-export const FACTIONS: Faction[] = [ADEPTUS_CUSTODES];
+export const FACTIONS: Faction[] = [ADEPTUS_CUSTODES, CHAOS_KNIGHTS];
 
 /** Armeewahl eines Spielers. faction = '' heißt: nur allgemeine Stratagems. */
 export interface ArmyChoice { faction: string; detachments: string[] }

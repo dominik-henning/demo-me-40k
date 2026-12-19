@@ -177,3 +177,7 @@ h1, h2, h3 { font-family: var(--display); }
 .strat h4 { margin-top: 6px; }
 .fstrat { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(194,154,82,.35); padding-top: 10px; }
 @media (max-width: 820px) { .armies { grid-template-columns: minmax(0, 1fr); } }
+
+button.det { width: 100%; text-align: left; color: inherit; font: inherit; border: 0; }
+button.det.on:disabled { opacity: 1; }
+.pow > b { width: 22px; flex: none; text-align: center; color: var(--brass); }

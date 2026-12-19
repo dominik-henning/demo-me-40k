@@ -6,7 +6,7 @@ const ROT_KEY = 'kommandotisch.rotate.v1';
 
 /** Spielstände von vor der Fraktionswahl haben noch keine Armee. */
 export function withArmies(g: GameState): GameState {
-  const fix = (sd: GameState['sides']['teal']) => ({ ...sd, faction: sd.faction ?? '', detachments: sd.detachments ?? [] });
+  const fix = (sd: GameState['sides']['teal']) => ({ ...sd, faction: sd.faction ?? '', detachments: sd.detachments ?? [], powers: sd.powers ?? {} });
   return { ...g, sides: { teal: fix(g.sides.teal), red: fix(g.sides.red) } };
 }
 
