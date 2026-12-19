@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { activeSide, canUse, currentStep, isBusy, newGame, reduce, sessionReduce, usableOpts } from './engine';
 import { armyError, chosenDetachments, FACTIONS } from '../factions';
 import { STRAT_KEYS } from './stratagems';
-import { counterOptions, factionNotes, factionOptions, factionStrats, powerOptions, reactionCues } from './engine';
+import { armyReference, counterOptions, factionNotes, factionOptions, factionStrats, powerOptions, reactionCues, refreshHint, roundCpSides, ruleCues, ruleOptions } from './engine';
 import { withArmies } from '../storage';
 import type { GameState, Side, StratKey } from './types';
 
@@ -296,4 +296,131 @@ test('Ohne Chaos Knights gibt es keinen Rundenbeginn-Schritt und keine Armeerege
   const s = toPhase(start(), 'command');
   assert.equal(currentStep(s)!.id, 'cmd-shock');
   assert.deepEqual(titles(s, 'teal'), { own: [], foe: [] });
+});
+
+/* ---------- Armeeregeln (Ka’tah) ---------- */
+/** Läuft Runde 1 durch und sammelt, in welchem Schritt und wessen Zug `side` welche Regel sieht. */
+function ruleTrace(s: GameState, side: Side): Record<string, string[]> {
+  const seen: Record<string, Set<string>> = {};
+  for (let guard = 0; guard < 400 && s.round < 2; guard++) {
+    for (const { rule } of ruleOptions(s, side)) (seen[rule.id] ??= new Set()).add(`${s.turn === side ? 'own' : 'opp'}:${currentStep(s)!.id}`);
+    s = advance(s);
+  }
+  return Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v].sort()]));
+}
+
+test('Jedes Ka’tah erscheint genau im richtigen Schritt und beim richtigen Spieler', () => {
+  for (const d of ['guardians', 'solar-watch']) {
+    const s = vsCustodes(d);
+    assert.deepEqual(ruleTrace(s, 'red'), {
+      conservai: ['own:cmd-abilities'],
+      calistus: ['own:mv-move'],
+      salvus: ['own:sh-shoot'],
+      dacatarai: ['opp:ft-pile', 'own:ft-pile'],
+      kaptaris: ['opp:ft-pile', 'own:ft-pile'],
+      rendax: ['opp:ft-fight', 'own:ft-fight'],
+    });
+    assert.deepEqual(ruleTrace(s, 'teal'), {}, 'der Gegner ohne Custodes sieht keine Ka’tah');
+  }
+});
+
+test('Favoured Ka’tah: Zusatz nur beim passenden Shield Host', () => {
+  const want: Record<string, string> = {
+    aquilan: 'salvus', 'dread-host': 'dacatarai', 'emperors-chosen': 'rendax',
+    emissaries: 'conservai', shadowkeepers: 'kaptaris', 'solar-watch': 'calistus',
+  };
+  for (const d of FACTIONS[0].detachments) {
+    const boosted = new Set<string>();
+    let s = vsCustodes(d.id);
+    for (let guard = 0; guard < 400 && s.round < 2; guard++) {
+      for (const o of ruleOptions(s, 'red')) if (o.boost) { assert.equal(o.boost.from, d.name); boosted.add(o.rule.id); }
+      s = advance(s);
+    }
+    assert.deepEqual([...boosted], want[d.id] ? [want[d.id]] : [], d.name);
+  }
+});
+
+test('Im Zug des Gegners weist die App den Spieler am Zug auf Dacatarai und Kaptaris hin', () => {
+  let s = toPhase(vsCustodes('shadowkeepers'), 'fight');
+  assert.equal(s.turn, 'teal');
+  assert.deepEqual(ruleCues(s, 'red').map((o) => o.rule.id), ['dacatarai', 'kaptaris']);
+  s = toPhase(advance(toPhase(s, 'end')), 'fight');
+  assert.equal(s.turn, 'red');
+  assert.deepEqual(ruleCues(s, 'red'), [], 'im eigenen Zug kein Hinweis an sich selbst');
+});
+
+test('Bereit-Erinnerung kommt nur zu Beginn der eigenen Kommandophase', () => {
+  let s = toPhase(vsCustodes('lions'), 'command');
+  assert.equal(refreshHint(s, 'red'), '', 'Zug des Gegners');
+  while (s.turn === 'teal') s = advance(s);
+  assert.equal(currentStep(s)!.id, 'cmd-shock');
+  assert.match(refreshHint(s, 'red'), /bereit/);
+  assert.equal(refreshHint(s, 'teal'), '');
+  assert.equal(refreshHint(next(s), 'red'), '');
+});
+
+test('Aquila Commander: fragt je Runde, schreibt nur nach „Ja“ 1 CP gut, „Nein“ beendet die Fragen', () => {
+  let s = toPhase(vsCustodes('lions'), 'command');
+  assert.deepEqual(roundCpSides(s), ['red']);
+  assert.equal(s.sides.red.cp, 1, 'kein automatischer CP');
+  s = reduce(s, { type: 'roundCp', side: 'red', yes: true });
+  assert.equal(s.sides.red.cp, 2);
+  assert.equal(reduce(s, { type: 'roundCp', side: 'red', yes: true }), s, 'nur einmal je Runde');
+  assert.equal(reduce(s, { type: 'roundCp', side: 'teal', yes: true }), s, 'nicht ohne Custodes');
+  while (s.turn === 'teal') s = advance(s);
+  assert.deepEqual(roundCpSides(s), [], 'nicht im zweiten Zug der Runde');
+  while (s.round < 2) s = advance(s);
+  assert.deepEqual(roundCpSides(s), ['red']);
+  s = reduce(s, { type: 'roundCp', side: 'red', yes: false });
+  while (s.round < 3) s = advance(s);
+  assert.deepEqual(roundCpSides(s), []);
+});
+
+test('Ohne Custodes erscheint nichts von den Armeeregeln', () => {
+  let s = start();
+  for (let guard = 0; guard < 400 && s.round < 2; guard++) {
+    for (const side of ['teal', 'red'] as Side[]) {
+      assert.equal(ruleOptions(s, side).length + ruleCues(s, side).length, 0);
+      assert.equal(refreshHint(s, side), '');
+      assert.deepEqual(armyReference(s, side), []);
+    }
+    assert.deepEqual(roundCpSides(s), []);
+    s = advance(s);
+  }
+});
+
+test('Verzeichnis: Armeeregeln für beide Spieler, Zusatz nur vom gewählten Kontingent', () => {
+  const s = vsCustodes('aquilan');
+  for (const side of ['teal', 'red'] as Side[]) {
+    const ref = armyReference(s, side);
+    assert.equal(ref.length, 11);
+    assert.ok(ref.some(([t]) => t === 'Aegis of the Emperor'));
+    assert.deepEqual(ref.filter(([, , x]) => x.includes('Mit Aquilan Shield')).map(([t]) => t), ['Ka’tah: Salvus']);
+  }
+});
+
+test('Spielstände mit Custodes von vor den Armeeregeln bleiben spielbar', () => {
+  const old = JSON.parse(JSON.stringify(toPhase(vsCustodes('emissaries'), 'command')));
+  for (const k of ['teal', 'red']) delete old.sides[k].roundCp;
+  let s = withArmies(old);
+  assert.deepEqual(roundCpSides(s), ['red']);
+  let guard = 2000;
+  while (!s.over && guard--) s = advance(s);
+  assert.ok(s.over);
+});
+
+test('Custodes gegen Chaos Knights: Rundenbeginn-Schritt und Armeeregeln stören sich nicht', () => {
+  const armies = { teal: custodes('solar-watch'), red: { faction: 'chaos-knights', detachments: ['lords'] } };
+  for (const first of ['teal', 'red'] as Side[]) {
+    let s = toPhase(newGame({ pts: 2000, first, missionId: 'freies-spiel', armies }), 'command');
+    assert.equal(currentStep(s)!.id, first === 'red' ? 'rd-act' : 'rd-opp');
+    assert.equal(refreshHint(s, 'teal'), '', 'erst nach dem Rundenbeginn');
+    s = next(s);
+    assert.equal(currentStep(s)!.id, 'cmd-shock');
+    assert.deepEqual(roundCpSides(s), ['teal']);
+    while (s.turn !== 'teal') s = advance(s);
+    assert.match(refreshHint(toStep(s, 'cmd-shock'), 'teal'), /bereit/);
+    assert.deepEqual(Object.keys(ruleTrace(s, 'teal')).length, 6);
+    assert.deepEqual(ruleTrace(s, 'red'), {});
+  }
 });

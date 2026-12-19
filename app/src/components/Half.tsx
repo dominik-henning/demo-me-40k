@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { chosenDetachments, getFaction } from '../factions';
-import { canUse, currentStep, factionStrats, stepSides, stepsFor, usableOpts } from '../game/engine';
+import { armyReference, canUse, currentStep, factionStrats, stepSides, stepsFor, usableOpts } from '../game/engine';
 import { strat, STRAT_KEYS } from '../game/stratagems';
 import { type Action, type GameState, type Side, type StratKey } from '../game/types';
 import { STEP_BODY } from '../content/stepContent';
@@ -8,6 +8,7 @@ import { HelpPanel } from './HelpPanel';
 import { Reference } from './Reference';
 import { StratButton } from './StratButton';
 import { FightPanel } from './FightPanel';
+import { ArmyRules } from './ArmyRules';
 import { FactionStrats, ReactionCue } from './FactionStrats';
 import { FactionNotes, RoundStart } from './FactionNotes';
 
@@ -89,6 +90,7 @@ export function Half({ game, side, dispatch }: Props) {
       card = (
         <div className="card">
           <h3>Zuschlagen</h3>
+          <ArmyRules game={game} side={side} dispatch={dispatch} />
           <ReactionCue game={game} side={side} />
           <FactionNotes game={game} side={side} />
           <FightPanel game={game} side={side} dispatch={dispatch} />
@@ -109,6 +111,7 @@ export function Half({ game, side, dispatch }: Props) {
       card = (
         <div className="card">
           <h3>{st.title}</h3>
+          <ArmyRules game={game} side={side} dispatch={dispatch} />
           <ReactionCue game={game} side={side} />
           <FactionNotes game={game} side={side} />
           {Body && <Body game={game} side={side} onCount={(key) => dispatch({ type: 'count', side, key })} />}
@@ -175,7 +178,7 @@ export function Half({ game, side, dispatch }: Props) {
               {STRAT_KEYS.map(stratRow)}
             </div>
           )}
-          {refs && <Reference />}
+          {refs && <Reference own={armyReference(game, side)} />}
           {usedNames.length > 0 && <p className="usedl">Diese Phase genutzt: {usedNames.join(', ')}</p>}
         </div>
       </div>

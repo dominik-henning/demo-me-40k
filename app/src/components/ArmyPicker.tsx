@@ -37,7 +37,7 @@ export function ArmyPicker({ label, tone, pts, value, onChange }: Props) {
               return (
                 <label key={d.id} className={`det ${on ? 'on' : ''} ${blocked ? 'off' : ''}`}>
                   <input type="checkbox" checked={on} disabled={blocked} onChange={() => toggle(d.id)} />
-                  <span>{d.name}<small>{d.dp} DP · {d.stratagems.length} Stratagems{d.unique ? ` · ${d.unique}` : ''}{why && <><br />{why}</>}</small></span>
+                  <span>{d.name}<small>{d.dp} DP · {d.stratagems.length} Stratagems{d.unique ? ` · ${d.unique}` : ''}{d.boost && ` · stärkt ${f.army?.timed.rules.find((r) => r.id === d.boost?.rule)?.name}`}{why && <><br />{why}</>}</small></span>
                 </label>
               );
             })}

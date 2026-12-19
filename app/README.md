@@ -20,10 +20,12 @@ npm run build      # Typprüfung + Produktions-Build nach dist/
 |---|---|
 | `src/game/` | Spiellogik ohne Oberfläche: Typen, Stratagems, Schritte je Phase, Reducer mit Rückgängig, Tests |
 | `src/content/` | Texte: Schrittinhalte, Entscheidungshilfen, Regelverzeichnis |
-| `src/factions/` | Fraktionen mit Kontingenten (Detachments) und ihren Stratagems; neue Fraktion als Datei anlegen und in `index.ts` eintragen. Bisher: Adeptus Custodes und Chaos Knights, letztere mit Armeeregeln (nach Wahapedia, Dezember 2026, in eigenen Worten) |
+| `src/factions/` | Fraktionen mit Kontingenten (Detachments) und ihren Stratagems, dazu Armeeregeln; neue Fraktion als Datei anlegen und in `index.ts` eintragen. Bisher: Adeptus Custodes und Chaos Knights (nach Wahapedia, Dezember 2026, in eigenen Worten) |
 | `src/missions/` | Missionen und ihr Datenformat (siehe `src/missions/README.md`) |
 | `src/components/` | Oberfläche: Startbildschirm, Spielerhälften, Leiste, Hilfen, Spielende |
 | `assets/` | Quellbilder für App-Icon und Startbildschirm |
+
+**Armeeregeln:** Regeln mit festem Zeitpunkt (bei den Custodes die Ka’tah) stehen als `army.timed` in der Fraktionsdatei, mit `at` (Phase und wessen Zug) und `steps` (Schritt) wie bei den Stratagems. Sie kosten keine CP und sind nicht auf einmal pro Phase begrenzt. Ein Kontingent kann über `boost` eine davon verstärken (Favoured Ka’tah). `army.passive` erscheint nur unter „Regeln nachschlagen“. Für `army.roundCp` (Aquila Commander) fragt die App zu Beginn jeder Schlachtrunde nach, denn sie kennt den Warlord nicht. Welche Einheit bereit ist, merken sich die Spieler mit Markern; die App verfolgt keine Einheiten.
 
 **Bildschirm:** Das Tablet liegt quer zwischen beiden Spielern. Der ganze Bildschirm gehört dem Spieler, der gerade handeln muss (auch bei Reaktionen und im Nahkampf), und dreht sich beim Wechsel automatisch zum anderen Spieler. Der Wartende sieht am fernen Rand eine schmale, zu ihm gedrehte Leiste mit seinen Punkten und kann die Ansicht mit „Ansicht zu mir“ kurz zu sich holen, etwa für einen Command Re-roll. Der Knopf ⟲ in der Leiste schaltet das Drehen aus (auf dem Handy ist es standardmäßig aus).
 

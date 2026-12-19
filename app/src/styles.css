@@ -181,3 +181,9 @@ h1, h2, h3 { font-family: var(--display); }
 button.det { width: 100%; text-align: left; color: inherit; font: inherit; border: 0; }
 button.det.on:disabled { opacity: 1; }
 .pow > b { width: 22px; flex: none; text-align: center; color: var(--brass); }
+
+/* ---------- Armeeregeln (z. B. Ka’tah) ---------- */
+.arule { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: rgba(194,154,82,.16); border-left: 3px solid var(--brass); }
+.arule h4 { font: 600 15px var(--display); color: var(--brass); }
+.arule h4 small { font: 400 13px var(--text); color: var(--dim); }
+.arule .boost { display: block; margin-top: 3px; color: #f0cf8e; }

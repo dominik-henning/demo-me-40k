@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { REFERENCE } from '../content/reference';
 
-export function Reference() {
+export function Reference({ own }: { own: [title: string, ref: string, text: string][] }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
-  const hits = REFERENCE.filter(([t, , x]) => !needle || `${t} ${x}`.toLowerCase().includes(needle));
+  const hits = [...own, ...REFERENCE].filter(([t, , x]) => !needle || `${t} ${x}`.toLowerCase().includes(needle));
   return (
     <div className="refs">
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)}

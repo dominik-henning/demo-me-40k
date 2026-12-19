@@ -45,6 +45,37 @@ export interface Powers {
   list: (RuleNote & { id: string })[];
 }
 
+/** Armeeregel mit festem Zeitpunkt, z. B. ein Ka’tah. Kostet keine CP und darf von mehreren Einheiten genutzt werden. */
+export interface TimedRule {
+  /** Eindeutig innerhalb der Fraktion */
+  id: string;
+  name: string;
+  at: Partial<Record<BattlePhase, Turn>>;
+  /** Schritte, in denen die App daran erinnert. */
+  steps: string[];
+  /** Auslöser und Wirkung in eigenen Worten. */
+  text: string;
+  /** Muss im Zug des Gegners angesagt werden: Kurzform als Hinweis für den Spieler am Zug. */
+  cue?: string;
+}
+
+export interface ArmyRules {
+  /** Regeln, die Einheiten zu einem bestimmten Zeitpunkt einsetzen. */
+  timed: {
+    title: string;
+    /** Grundregel zum Nachschlagen */
+    name: string;
+    text: string;
+    /** Erinnerung zu Beginn der eigenen Kommandophase */
+    refresh: string;
+    rules: TimedRule[];
+  };
+  /** Regeln, die dauernd gelten: nur zum Nachschlagen. */
+  passive: { name: string; text: string }[];
+  /** Möglicher Zusatz-CP zu Beginn jeder Schlachtrunde. Die App kennt die Armee nicht und fragt deshalb nach. */
+  roundCp?: { name: string; question: string };
+}
+
 export interface Detachment {
   id: string;
   name: string;
@@ -56,6 +87,8 @@ export interface Detachment {
   /** Alle Powers der Fraktion sind ab Runde 1 aktiv (Paragons of Terror). */
   allPowers?: true;
   stratagems: FactionStratagem[];
+  /** Verstärkt eine Armeeregel mit Zeitpunkt (z. B. Favoured Ka’tah). rule = TimedRule.id */
+  boost?: { rule: string; text: string };
 }
 
 export interface Faction {
@@ -65,5 +98,6 @@ export interface Faction {
   /** Hinweis zu Beginn jeder Schlachtrunde */
   roundStart?: string;
   powers?: Powers;
+  army?: ArmyRules;
   detachments: Detachment[];
 }

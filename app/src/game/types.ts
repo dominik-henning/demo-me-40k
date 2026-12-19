@@ -31,6 +31,8 @@ export interface SideState {
   detachments: string[];
   /** Aktive Armeefähigkeiten (z. B. Harbingers of Dread): id → Runde der Wahl */
   powers: Record<string, number>;
+  /** Zusatz-CP zu Beginn der Runde: letzte Runde, in der nachgefragt und geantwortet wurde; off = nicht mehr fragen */
+  roundCp: { round: number; off: boolean };
   moved: number;
   shot: number;
 }
@@ -81,6 +83,7 @@ export type Action =
   | { type: 'next' }
   | { type: 'adjust'; side: Side; key: 'cp' | 'vp' | 'obj'; delta: number }
   | { type: 'count'; side: Side; key: 'moved' | 'shot' }
+  | { type: 'roundCp'; side: Side; yes: boolean }
   | { type: 'strat'; side: Side; k: StratKey; extra?: number }
   | { type: 'power'; side: Side; id: string }
   | { type: 'fight'; side: Side; act: 'hit' | 'none' | 'co' | 'nco'; k?: StratKey };

@@ -1,7 +1,7 @@
-import type { BattlePhase, Detachment, Faction, FactionStratagem, Turn } from './types';
+import type { ArmyRules, BattlePhase, Detachment, Faction, FactionStratagem, Turn } from './types';
 
 /**
- * Adeptus Custodes, 11. Edition: Kontingente und Stratagems in eigenen Worten.
+ * Adeptus Custodes, 11. Edition: Armeeregeln, Kontingente und Stratagems in eigenen Worten.
  * Stand: Wahapedia, abgerufen Dezember 2026 (inoffiziell). Boarding Actions sind nicht enthalten.
  */
 const ANY: Partial<Record<BattlePhase, Turn>> = { command: 'any', movement: 'any', shooting: 'any', charge: 'any', fight: 'any' };
@@ -11,7 +11,7 @@ const PHASE_END = ['cmd-abilities', 'mv-move', 'sh-shoot', 'ch-charge', 'ft-cons
 
 type Def = Omit<FactionStratagem, 'key'>;
 const det = (id: string, name: string, dp: number, unique: string | undefined, defs: Def[]): Detachment => ({
-  id, name, dp, unique,
+  id, name, dp, unique, ...(BOOST[id] && { boost: BOOST[id] }),
   stratagems: defs.map((d) => ({ ...d, key: `f:ac:${id}:${d.name.toLowerCase().replace(/[^a-z]+/g, '-')}` })),
 });
 
@@ -22,9 +22,45 @@ const swift: Def = { name: 'Swift as the Eagle', cp: 1, at: { movement: 'opp' },
 
 const HOST = 'Shield Host';
 
+// Ohne angegebene Dauer wirkt ein Ka’tah bis zum Ende der Phase (Grundregeln 01.02.02).
+const ARMY: ArmyRules = {
+  timed: {
+    title: 'Ka’tah',
+    name: 'Martial Ka’tah',
+    text: 'Zu Beginn deiner Kommandophase werden alle deine Einheiten mit dieser Regel bereit (readied). Eine bereite Einheit kann ein Ka’tah nutzen und ist danach nicht mehr bereit, außer ihr Datenblatt sagt etwas anderes. Mehrere Einheiten dürfen dasselbe Ka’tah nutzen, es kostet keine CP. Einheiten ohne diese Regel können keine Ka’tah nutzen.',
+    refresh: 'Alle deine Einheiten mit Martial Ka’tah sind wieder bereit. Leg neben jede einen Marker und nimm ihn weg, sobald sie ein Ka’tah nutzt. Tipp: Wer bereit bleibt, kann es noch im Nahkampf des Gegners nutzen.',
+    rules: [
+      { id: 'conservai', name: 'Conservai', at: { command: 'own' }, steps: ['cmd-abilities'], text: 'Bis Zugende darf die Einheit auch geschockt oder im Nahkampf eine Action starten. Sie darf danach trotzdem schießen.' },
+      { id: 'calistus', name: 'Calistus', at: { movement: 'own' }, steps: ['mv-move'], text: 'Wenn du die Einheit zum Bewegen wählst: Sie läuft durch alle Modelle hindurch, auch bei Vorstoß und Zurückweichen.' },
+      { id: 'salvus', name: 'Salvus', at: { shooting: 'own' }, steps: ['sh-shoot'], text: 'Wenn du die Einheit zum Schießen wählst: Sie darf Modifikatoren auf BS, Treffer- und Wundwurf ignorieren.' },
+      { id: 'dacatarai', name: 'Dacatarai', at: { fight: 'any' }, steps: ['ft-pile'], cue: 'Trefferwürfe von 1 wiederholen', text: 'Vor dem Heranrücken: Im Nahkampf wiederholt die Einheit Trefferwürfe von 1, nicht gegen MONSTER/VEHICLE.' },
+      { id: 'kaptaris', name: 'Kaptaris', at: { fight: 'any' }, steps: ['ft-pile'], cue: 'deine Attacken gegen die Einheit haben -1 auf Treffer', text: 'Vor dem Heranrücken: Nahkampfattacken gegen die Einheit haben -1 auf Treffer.' },
+      { id: 'rendax', name: 'Rendax', at: { fight: 'any' }, steps: ['ft-fight'], text: 'Wenn du die Einheit zum Kämpfen wählst: [LETHAL HITS] im Nahkampf gegen MONSTER/VEHICLE.' },
+    ],
+  },
+  passive: [
+    { name: 'Aegis of the Emperor', text: 'Custodes-Einheiten mit dieser Regel haben Feel No Pain 5+ gegen tödliche Wunden.' },
+    { name: 'Aquila Commander', text: 'Ist ein Modell mit dieser Regel dein WARLORD, bekommst du zu Beginn jeder Schlachtrunde 1 CP, solange es nicht zerstört ist. Auf Turnieren gilt meist: höchstens 1 zusätzlicher CP je Runde.' },
+    { name: 'Daughters of the Abyss', text: 'Die Einheit hat Feel No Pain 3+ gegen psychische Attacken. Custodes-Einheiten ≤ 6" um sie haben dagegen Feel No Pain 5+ (Aura).' },
+    { name: 'Anathema Psykana', text: 'Armeeaufbau: Diese Einheiten dürfen in eine Custodes-Armee, können aber nicht die Armeefraktion und nicht der WARLORD sein. Ausnahme: Mit Null Maiden Vigil darf ein CHARACTER von ihnen WARLORD sein.' },
+  ],
+  roundCp: { name: 'Aquila Commander', question: 'Hat der WARLORD diese Regel und lebt er noch?' },
+};
+
+/** Favoured Ka’tah der Shield Hosts */
+const BOOST: Record<string, Detachment['boost']> = {
+  aquilan: { rule: 'salvus', text: '+6" Reichweite für ihre Fernkampfwaffen.' },
+  'dread-host': { rule: 'dacatarai', text: 'Gegner im Nahkampf mit ihr rücken beim Heranrücken und Konsolidieren 2" weniger weit.' },
+  'emperors-chosen': { rule: 'rendax', text: 'Wähle ein gegnerisches MONSTER/VEHICLE im Nahkampf mit ihr und wirf W6: 1–2 = 1, 3–5 = W3, 6 = 3 tödliche Wunden.' },
+  emissaries: { rule: 'conservai', text: 'Auch nach Vorstoß oder Zurückweichen darf sie eine Action starten.' },
+  shadowkeepers: { rule: 'kaptaris', text: 'Ein Gegner im Nahkampf mit ihr macht sofort einen Battle-shock-Test mit -1. Jeder Gegner nur einmal je Phase.' },
+  'solar-watch': { rule: 'calistus', text: '+2" auf ihre Bewegung (M).' },
+};
+
 export const ADEPTUS_CUSTODES: Faction = {
   id: 'adeptus-custodes',
   name: 'Adeptus Custodes',
+  army: ARMY,
   detachments: [
     det('guardians', 'Guardians of the Throne', 3, undefined, [
       { name: 'Shield of Honour', cp: 1, at: { fight: 'any' }, steps: ['ft-pile'], text: 'Zu Beginn der Nahkampfphase, für eine Custodes-Einheit mit INFANTRY oder MOUNTED: Gegner im Nahkampf mit ihr, die nicht alle Attacken auf sie richten, haben -1 auf Treffer und -1 auf Verwunden.' },

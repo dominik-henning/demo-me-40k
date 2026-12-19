@@ -1,5 +1,5 @@
 import { chosenDetachments, factionStrat, getFaction, NO_ARMY, type ArmyChoice } from '../factions';
-import type { FactionStratagem, FactionStratKey, RuleNote } from '../factions/types';
+import type { FactionStratagem, FactionStratKey, RuleNote, TimedRule } from '../factions/types';
 import { isFactionKey, strat } from './stratagems';
 import { getMission } from '../missions';
 import {
@@ -12,7 +12,7 @@ export const PHASE_NAME: Record<Phase, string> = {
   charge: 'Angriff', fight: 'Nahkampf', end: 'Zugende',
 };
 
-const freshSide = (a: ArmyChoice = NO_ARMY): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, faction: a.faction, detachments: [...a.detachments], powers: {}, moved: 0, shot: 0 });
+const freshSide = (a: ArmyChoice = NO_ARMY): SideState => ({ cp: 0, vp: 0, obj: 0, used: {}, braveUsed: false, faction: a.faction, detachments: [...a.detachments], powers: {}, roundCp: { round: 0, off: false }, moved: 0, shot: 0 });
 
 export function newGame(opts: { pts: Points; first: Side; missionId: string; armies?: Partial<Record<Side, ArmyChoice>> }): GameState {
   const m = getMission(opts.missionId);
@@ -30,8 +30,8 @@ export const factionStrats = (s: GameState, side: Side): FactionStratagem[] =>
     // Dasselbe Stratagem kann in zwei Kontingenten stehen, zählt aber nur einmal.
     .filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
 
-/** Passt das Stratagem zu Phase und Zug? Leerer String = ja. */
-function timing(s: GameState, side: Side, f: FactionStratagem): string {
+/** Passt das Stratagem oder die Armeeregel zu Phase und Zug? Leerer String = ja. */
+function timing(s: GameState, side: Side, f: Pick<FactionStratagem, 'at'>): string {
   const t = s.phase === 'pre' || s.phase === 'end' ? undefined : f.at[s.phase];
   if (!t) return 'nicht in dieser Phase';
   if (t === 'own' && side !== s.turn) return 'nur im eigenen Zug';
@@ -49,6 +49,57 @@ export function factionOptions(s: GameState, side: Side): FactionStratKey[] {
 /** Mögliche Reaktionen von `side` mitten in der Aktion des anderen Spielers. */
 export const reactionCues = (s: GameState, side: Side): FactionStratagem[] =>
   factionOptions(s, side).filter((k) => !canUse(s, side, k)).map((k) => factionStrat(k)!).filter((f) => f.react);
+
+/* ---------- Armeeregeln ---------- */
+export interface RuleOption { rule: TimedRule; boost?: { from: string; text: string } }
+
+const withBoost = (s: GameState, side: Side, rule: TimedRule): RuleOption => {
+  const d = chosenDetachments(s.sides[side]).find((x) => x.boost?.rule === rule.id);
+  return d?.boost ? { rule, boost: { from: d.name, text: d.boost.text } } : { rule };
+};
+
+const armyRules = (s: GameState, side: Side) => getFaction(s.sides[side].faction)?.army;
+
+/** Armeeregeln mit Zeitpunkt (z. B. Ka’tah), die `side` im aktuellen Schritt einsetzen darf. */
+export function ruleOptions(s: GameState, side: Side): RuleOption[] {
+  const id = currentStep(s)?.id;
+  if (!id) return [];
+  return (armyRules(s, side)?.timed.rules ?? [])
+    .filter((r) => !timing(s, side, r) && r.steps.includes(id)).map((r) => withBoost(s, side, r));
+}
+
+/** Davon muss der Spieler am Zug wissen, weil `side` sie in seinem Zug ansagt. */
+export const ruleCues = (s: GameState, side: Side): RuleOption[] =>
+  side === s.turn ? [] : ruleOptions(s, side).filter((o) => o.rule.cue);
+
+/** Beginn der eigenen Kommandophase: Alle Einheiten können die Armeeregel wieder nutzen. */
+export const refreshHint = (s: GameState, side: Side): string =>
+  currentStep(s)?.id === 'cmd-shock' && side === s.turn ? armyRules(s, side)?.timed.refresh ?? '' : '';
+
+/** Spieler, die zu Beginn der Schlachtrunde nach dem Zusatz-CP gefragt werden. */
+export const roundCpSides = (s: GameState): Side[] =>
+  s.phase !== 'command' || s.ti !== 0 ? []
+    : [s.turn, other(s.turn)].filter((x) => armyRules(s, x)?.roundCp && !s.sides[x].roundCp.off && s.sides[x].roundCp.round < s.round);
+
+/** Armeeregeln der Fraktionen beider Spieler für das Regelverzeichnis: [Titel, Quelle, Text]. */
+export function armyReference(s: GameState, side: Side): [string, string, string][] {
+  const out: [string, string, string][] = [];
+  const seen = new Set<string>();
+  for (const x of [side, other(side)]) {
+    const f = getFaction(s.sides[x].faction);
+    if (!f?.army || seen.has(f.id)) continue;
+    seen.add(f.id);
+    const { timed, passive } = f.army;
+    out.push([timed.name, f.name, timed.text]);
+    for (const r of timed.rules) {
+      const boosts = SIDES.filter((y) => s.sides[y].faction === f.id).map((y) => withBoost(s, y, r).boost).filter((b) => !!b);
+      const extra = boosts.filter((b, i) => boosts.findIndex((c) => c.from === b.from) === i).map((b) => ` Mit ${b.from}: ${b.text}`);
+      out.push([`${timed.title}: ${r.name}`, f.name, r.text + extra.join('')]);
+    }
+    for (const p of passive) out.push([p.name, f.name, p.text]);
+  }
+  return out;
+}
 
 /** Fraktions-Stratagems von `side`, die zu einer Reaktionsfrage gehören. */
 const askFor = (s: GameState, side: Side, step: string): StratKey[] =>
@@ -310,6 +361,16 @@ export function reduce(prev: GameState, a: Action): GameState {
     case 'count':
       s.sides[a.side][a.key]++;
       break;
+    case 'roundCp': {
+      if (!roundCpSides(s).includes(a.side)) return prev;
+      const sd = s.sides[a.side];
+      sd.roundCp = { round: s.round, off: !a.yes };
+      if (a.yes) {
+        sd.cp++;
+        s.log = `${a.side === 'teal' ? 'Türkis' : 'Rot'}: ${armyRules(s, a.side)?.roundCp?.name} (+1 CP)`;
+      }
+      break;
+    }
     case 'strat': {
       if (!useStrat(s, a.side, a.k, a.extra)) return prev;
       const st = currentStep(s);

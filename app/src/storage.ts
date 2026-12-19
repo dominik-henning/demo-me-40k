@@ -4,9 +4,9 @@ import type { GameState } from './game/types';
 const KEY = 'kommandotisch.session.v1';
 const ROT_KEY = 'kommandotisch.rotate.v1';
 
-/** Spielstände von vor der Fraktionswahl haben noch keine Armee. */
+/** Ältere Spielstände haben noch keine Armee bzw. keine Angabe zum Zusatz-CP. */
 export function withArmies(g: GameState): GameState {
-  const fix = (sd: GameState['sides']['teal']) => ({ ...sd, faction: sd.faction ?? '', detachments: sd.detachments ?? [], powers: sd.powers ?? {} });
+  const fix = (sd: GameState['sides']['teal']) => ({ ...sd, faction: sd.faction ?? '', detachments: sd.detachments ?? [], powers: sd.powers ?? {}, roundCp: sd.roundCp ?? { round: 0, off: false } });
   return { ...g, sides: { teal: fix(g.sides.teal), red: fix(g.sides.red) } };
 }
 
