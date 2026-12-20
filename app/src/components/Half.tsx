@@ -20,15 +20,27 @@ interface Props {
   dispatch: (a: Action) => void;
 }
 
-function Stat({ label, value, onDelta, name }: { label: string; value: number; onDelta: (d: number) => void; name: string }) {
+function Stat({ label, short, value, onDelta }: { label: string; short: string; value: number; onDelta: (d: number) => void }) {
   return (
     <div>
-      <b>{value}</b>
-      <span>{label}</span>
-      <span className="st">
-        <button onClick={() => onDelta(-1)} aria-label={`${name} verringern`}>−</button>
-        <button onClick={() => onDelta(1)} aria-label={`${name} erhöhen`}>+</button>
-      </span>
+      <button className="dec" onClick={() => onDelta(-1)} aria-label={`${label} verringern`}>−</button>
+      <span className="val"><b>{value}</b><span className="lbl"><span className="lbl-l">{label}</span><span className="lbl-s" aria-hidden="true">{short}</span></span></span>
+      <button className="inc" onClick={() => onDelta(1)} aria-label={`${label} erhöhen`}>+</button>
+    </div>
+  );
+}
+
+/** Ausklappbereich: auf großen Bildschirmen direkt in der Spalte, auf dem Handy als Blatt von unten. */
+function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="drawer" role="dialog" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet">
+        <div className="sheeth">
+          <h3>{title}</h3>
+          <button className="btn" onClick={onClose}>Schließen</button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
@@ -157,28 +169,34 @@ export function Half({ game, side, dispatch }: Props) {
       <div className="col">
         <div className="plate">
           <h2>
-            {SIDE_NAME[side]}
+            <span className="pname">{SIDE_NAME[side]}</span>
             <span className={`tag ${act && !pre ? 'on' : ''}`}>{pre ? 'Vorbereitung' : act ? 'am Zug' : 'Gegner am Zug'}</span>
+            <span className="ptools">
+              <button className={`chipbtn ${strats ? 'on' : ''}`} aria-expanded={strats} onClick={() => { setStrats(!strats); setRefs(false); }}>Stratagems</button>
+              <button className={`chipbtn ${refs ? 'on' : ''}`} aria-expanded={refs} onClick={() => { setRefs(!refs); setStrats(false); }}>Regeln</button>
+            </span>
           </h2>
           {faction && <p className="facl">{faction.name} · {chosenDetachments(sd).map((d) => d.name).join(', ')}</p>}
           <div className="res">
-            <Stat label="Kommandopunkte" name="Kommandopunkte" value={sd.cp} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'cp', delta: d })} />
-            <Stat label="Ziele gehalten" name="Ziele" value={sd.obj} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'obj', delta: d })} />
-            <Stat label="Siegpunkte" name="Siegpunkte" value={sd.vp} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'vp', delta: d })} />
-          </div>
-          <div className="acts">
-            <button className="btn" aria-expanded={strats} onClick={() => setStrats(!strats)}>{strats ? 'Stratagems ausblenden' : 'Stratagems'}</button>
-            <button className="btn" aria-expanded={refs} onClick={() => setRefs(!refs)}>{refs ? 'Verzeichnis ausblenden' : 'Regeln nachschlagen'}</button>
+            <Stat label="Kommandopunkte" short="CP" value={sd.cp} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'cp', delta: d })} />
+            <Stat label="Ziele gehalten" short="Ziele" value={sd.obj} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'obj', delta: d })} />
+            <Stat label="Siegpunkte" short="SP" value={sd.vp} onDelta={(d) => dispatch({ type: 'adjust', side, key: 'vp', delta: d })} />
           </div>
           {strats && (
-            <div className="strat">
-              {faction && <h4>{faction.name}</h4>}
-              {own.map((f) => stratRow(f.key))}
-              {faction && <h4>Allgemeine Stratagems</h4>}
-              {STRAT_KEYS.map(stratRow)}
-            </div>
+            <Drawer title={`Stratagems ${SIDE_NAME[side]} · ${sd.cp} CP`} onClose={() => setStrats(false)}>
+              <div className="strat">
+                {faction && <h4>{faction.name}</h4>}
+                {own.map((f) => stratRow(f.key))}
+                {faction && <h4>Allgemeine Stratagems</h4>}
+                {STRAT_KEYS.map(stratRow)}
+              </div>
+            </Drawer>
           )}
-          {refs && <Reference own={armyReference(game, side)} />}
+          {refs && (
+            <Drawer title="Regeln nachschlagen" onClose={() => setRefs(false)}>
+              <Reference own={armyReference(game, side)} />
+            </Drawer>
+          )}
           {usedNames.length > 0 && <p className="usedl">Diese Phase genutzt: {usedNames.join(', ')}</p>}
         </div>
       </div>

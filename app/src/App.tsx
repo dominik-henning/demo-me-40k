@@ -18,12 +18,13 @@ function appReduce(sess: Session | null, m: Msg): Session | null {
   return sessionReduce(sess, m);
 }
 
-const NARROW = '(max-width: 820px)';
+/** Ab dieser Größe gilt das Gerät als Kommandotisch (Tablet quer zwischen beiden Spielern). Darunter: Handy-Ansicht. Muss zu styles.css passen. */
+const WIDE = '(min-width: 821px) and (min-height: 520px)';
 function useNarrow() {
-  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches);
+  const [narrow, setNarrow] = useState(() => !matchMedia(WIDE).matches);
   useEffect(() => {
-    const mq = matchMedia(NARROW);
-    const on = () => setNarrow(mq.matches);
+    const mq = matchMedia(WIDE);
+    const on = () => setNarrow(!mq.matches);
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
@@ -38,7 +39,7 @@ export function App() {
   /** Hat der wartende Spieler die Ansicht zu sich geholt? Gilt nur für den Schritt, in dem er es getan hat. */
   const [peek, setPeek] = useState<string | null>(null);
   const narrow = useNarrow();
-  const [rot, setRot] = useState(() => loadRotate(!matchMedia(NARROW).matches));
+  const [rot, setRot] = useState(() => loadRotate(matchMedia(WIDE).matches));
 
   useEffect(() => { if (sess) saveSession(sess); }, [sess]);
   useEffect(() => saveRotate(rot), [rot]);

@@ -42,17 +42,20 @@ export function Rail({ game, view, flip, canUndo, onNext, onUndo, onRotate, onMe
       </div>
       <div className="phases">
         {BATTLE_PHASES.map((p, k) => (
-          <div key={p} className={`ph ${k < i ? 'past' : k === i ? 'now' : ''}`} aria-current={k === i ? 'step' : undefined}>{PHASE_NAME[p]}</div>
+          <div key={p} className={`ph ${k < i ? 'past' : k === i ? 'now' : ''}`} aria-current={k === i ? 'step' : undefined}><span>{PHASE_NAME[p]}</span></div>
         ))}
       </div>
       <div className="who" style={{ color: pre ? 'var(--brass)' : `var(--${game.turn})` }}>
+        <em className="rnow">{pre ? `Vorbereitung ${game.step + 1}/${stepsFor(game).length}` : `Runde ${game.round}/${game.battleRounds} · ${PHASE_NAME[game.phase]}`} · </em>
         {pre ? 'Beide Spieler' : `${SIDE_NAME[game.turn]} am Zug`}
         <span>{game.log}</span>
       </div>
-      <button className="tool" onClick={onUndo} disabled={!canUndo} title="Rückgängig" aria-label="Rückgängig">↶</button>
-      <button className={`tool ${flip ? 'on' : ''}`} onClick={onRotate} aria-pressed={flip} title="Beim Spielerwechsel drehen" aria-label="Beim Spielerwechsel drehen">⟲</button>
-      <button className="tool" onClick={onMenu} title="Menü" aria-label="Menü">☰</button>
-      <button className="next" onClick={onNext} disabled={isBusy(game)}>{nextLabel(game, view)}</button>
+      <div className="tools">
+        <button className="tool" onClick={onUndo} disabled={!canUndo} title="Rückgängig" aria-label="Rückgängig">↶</button>
+        <button className={`tool rot ${flip ? 'on' : ''}`} onClick={onRotate} aria-pressed={flip} title="Beim Spielerwechsel drehen" aria-label="Beim Spielerwechsel drehen">⟲</button>
+        <button className="tool" onClick={onMenu} title="Menü" aria-label="Menü">☰</button>
+        <button className="next" onClick={onNext} disabled={isBusy(game)}>{nextLabel(game, view)}</button>
+      </div>
     </nav>
   );
 }

@@ -23,7 +23,11 @@ export function Setup({ saved, onResume, onStart }: Props) {
     <div className="overlay" role="dialog" aria-label="Spiel vorbereiten">
       <div className="in">
         <h1>Kommandotisch – euer erstes Spiel</h1>
-        <p>Legt das Tablet quer zwischen euch. Die obere Hälfte gehört Rot und ist zu Rot gedreht, die untere gehört Türkis. Ihr bewegt, messt und würfelt selbst. Die App sagt in jeder Phase, was als Nächstes kommt, und fragt euch, wenn ihr reagieren dürft.</p>
+        <p>
+          <span className="only-narrow">Legt das Handy zwischen euch. Es zeigt immer die Ansicht des Spielers, der gerade handeln muss; oben könnt ihr jederzeit zur anderen Seite wechseln. </span>
+          <span className="only-wide">Legt das Tablet quer zwischen euch. Der Bildschirm gehört dem Spieler, der gerade handeln muss, und dreht sich beim Wechsel zu ihm. </span>
+          Ihr bewegt, messt und würfelt selbst. Die App sagt in jeder Phase, was als Nächstes kommt, und fragt euch, wenn ihr reagieren dürft.
+        </p>
 
         {saved && !saved.over && (
           <div className="resume">
@@ -37,7 +41,7 @@ export function Setup({ saved, onResume, onStart }: Props) {
 
         <div>
           <h3>Wie groß soll die Schlacht werden?</h3>
-          <div className="opt">
+          <div className="opt two">
             {([1000, 2000] as Points[]).map((p) => (
               <button key={p} className={pts === p ? 'on' : ''} aria-pressed={pts === p} onClick={() => setPts(p)}>
                 <b>{p} Punkte</b><span>{p === 1000 ? 'Empfohlen für die erste Partie' : 'Große Schlacht, mehr Einheiten'}</span>
@@ -69,15 +73,17 @@ export function Setup({ saved, onResume, onStart }: Props) {
         <div>
           <h3>Wer beginnt?</h3>
           <p className="small">Würfelt jeder einen W6 und tippt den Gewinner an. Er hat in jeder Runde den ersten Zug.</p>
-          <div className="opt" style={{ marginTop: 10 }}>
+          <div className="opt two" style={{ marginTop: 10 }}>
             <button className={first === 'red' ? 'on' : ''} aria-pressed={first === 'red'} onClick={() => setFirst('red')}><b className="tred">Rot</b><span>beginnt</span></button>
             <button className={first === 'teal' ? 'on' : ''} aria-pressed={first === 'teal'} onClick={() => setFirst('teal')}><b className="tteal">Türkis</b><span>beginnt</span></button>
           </div>
         </div>
 
-        <button className="go" disabled={!first || !armiesOk} onClick={() => first && onStart({ pts, first, missionId, armies })}>
-          {saved && !saved.over ? 'Neue Partie beginnen' : 'Weiter zur Vorbereitung'}
-        </button>
+        <div className="gobar">
+          <button className="go" disabled={!first || !armiesOk} onClick={() => first && onStart({ pts, first, missionId, armies })}>
+            {saved && !saved.over ? 'Neue Partie beginnen' : 'Weiter zur Vorbereitung'}
+          </button>
+        </div>
         {!armiesOk && <p className="small warn">Prüft oben noch die Kontingente eurer Armeen.</p>}
         <p className="small">Inoffizielle Fan-App, nicht mit Games Workshop verbunden. Regeln in eigenen Worten nach den Core Rules der 11. Edition – im Zweifel gilt das Regelbuch.</p>
       </div>
