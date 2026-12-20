@@ -79,7 +79,7 @@ export const refreshHint = (s: GameState, side: Side): string =>
 /** Spieler, die zu Beginn der Schlachtrunde nach dem Zusatz-CP gefragt werden. */
 export const roundCpSides = (s: GameState): Side[] =>
   s.phase !== 'command' || s.ti !== 0 ? []
-    : [s.turn, other(s.turn)].filter((x) => armyRules(s, x)?.roundCp && !s.sides[x].roundCp.off && s.sides[x].roundCp.round < s.round);
+    : [s.turn, other(s.turn)].filter((x) => getFaction(s.sides[x].faction)?.roundCp && !s.sides[x].roundCp.off && s.sides[x].roundCp.round < s.round);
 
 /** Armeeregeln der Fraktionen beider Spieler für das Regelverzeichnis: [Titel, Quelle, Text]. */
 export function armyReference(s: GameState, side: Side): [string, string, string][] {
@@ -160,9 +160,9 @@ export function factionNotes(s: GameState, side: Side): { own: RuleNote[]; foe: 
   };
 }
 
-/** Wer zu Beginn der Schlachtrunde etwas zu tun hat (Wahl der Armeefähigkeiten, zusätzliche CP). */
+/** Wer zu Beginn der Schlachtrunde etwas zu tun hat (Wahl der Armeefähigkeiten). */
 const roundStart = (s: GameState): StepDef[] => (s.ti !== 0 ? [] : [s.turn, other(s.turn)])
-  .filter((x) => { const f = getFaction(s.sides[x].faction); return f?.powers || f?.roundStart; })
+  .filter((x) => getFaction(s.sides[x].faction)?.powers)
   .map((x) => {
     const act = x === s.turn;
     return { id: act ? 'rd-act' : 'rd-opp', who: act ? 'act' as const : 'opp' as const, title: 'Rundenbeginn', round: true as const, ref: 'Armeeregel' };
@@ -367,7 +367,7 @@ export function reduce(prev: GameState, a: Action): GameState {
       sd.roundCp = { round: s.round, off: !a.yes };
       if (a.yes) {
         sd.cp++;
-        s.log = `${a.side === 'teal' ? 'Türkis' : 'Rot'}: ${armyRules(s, a.side)?.roundCp?.name} (+1 CP)`;
+        s.log = `${a.side === 'teal' ? 'Türkis' : 'Rot'}: ${getFaction(s.sides[a.side].faction)?.roundCp?.name} (+1 CP)`;
       }
       break;
     }

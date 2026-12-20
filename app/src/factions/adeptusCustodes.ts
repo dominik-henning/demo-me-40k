@@ -44,7 +44,6 @@ const ARMY: ArmyRules = {
     { name: 'Daughters of the Abyss', text: 'Die Einheit hat Feel No Pain 3+ gegen psychische Attacken. Custodes-Einheiten ≤ 6" um sie haben dagegen Feel No Pain 5+ (Aura).' },
     { name: 'Anathema Psykana', text: 'Armeeaufbau: Diese Einheiten dürfen in eine Custodes-Armee, können aber nicht die Armeefraktion und nicht der WARLORD sein. Ausnahme: Mit Null Maiden Vigil darf ein CHARACTER von ihnen WARLORD sein.' },
   ],
-  roundCp: { name: 'Aquila Commander', question: 'Hat der WARLORD diese Regel und lebt er noch?' },
 };
 
 /** Favoured Ka’tah der Shield Hosts */
@@ -61,6 +60,7 @@ export const ADEPTUS_CUSTODES: Faction = {
   id: 'adeptus-custodes',
   name: 'Adeptus Custodes',
   army: ARMY,
+  roundCp: { name: 'Aquila Commander', question: 'Hat der WARLORD diese Regel und lebt er noch?' },
   detachments: [
     det('guardians', 'Guardians of the Throne', 3, undefined, [
       { name: 'Shield of Honour', cp: 1, at: { fight: 'any' }, steps: ['ft-pile'], text: 'Zu Beginn der Nahkampfphase, für eine Custodes-Einheit mit INFANTRY oder MOUNTED: Gegner im Nahkampf mit ihr, die nicht alle Attacken auf sie richten, haben -1 auf Treffer und -1 auf Verwunden.' },

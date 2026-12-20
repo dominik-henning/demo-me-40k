@@ -26,7 +26,7 @@ export const CHAOS_KNIGHTS: Faction = {
     { title: 'Dreadblades', at: { 'pre-armies': 'any' }, text: 'Besteht eine Armee nur aus CHAOS-Modellen, darf sie 1 TITANIC Chaos Knight oder bis zu 3 WAR DOGS als Verbündete aufnehmen. Diese dürfen nicht WARLORD sein und keine Enhancements tragen.' },
     { title: 'Super-heavy Walker', at: { 'mv-move': 'own' }, text: 'Deine Knights laufen durch gegnerische Modelle (nicht TITANIC) und durch Gelände bis 4" Höhe. Du darfst ihnen vorher zusätzlich MOBILE geben. Dann würfelst du nach der Bewegung einen W6: Bei 1 erleidet die Einheit W3 tödliche Wunden.' },
   ],
-  roundStart: 'Hat dein WARLORD die Fähigkeit Strategic Commander, bekommst du jetzt 1 zusätzlichen CP.',
+  roundCp: { name: 'Strategic Commander', question: 'Hat der WARLORD diese Regel und lebt er noch?' },
   powers: {
     title: 'Harbingers of Dread',
     rounds: [1, 2, 4],

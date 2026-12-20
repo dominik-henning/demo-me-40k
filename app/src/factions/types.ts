@@ -72,8 +72,6 @@ export interface ArmyRules {
   };
   /** Regeln, die dauernd gelten: nur zum Nachschlagen. */
   passive: { name: string; text: string }[];
-  /** Möglicher Zusatz-CP zu Beginn jeder Schlachtrunde. Die App kennt die Armee nicht und fragt deshalb nach. */
-  roundCp?: { name: string; question: string };
 }
 
 export interface Detachment {
@@ -95,8 +93,8 @@ export interface Faction {
   id: string;
   name: string;
   rules?: RuleNote[];
-  /** Hinweis zu Beginn jeder Schlachtrunde */
-  roundStart?: string;
+  /** Möglicher Zusatz-CP zu Beginn jeder Schlachtrunde. Die App kennt die Armee nicht und fragt deshalb nach. */
+  roundCp?: { name: string; question: string };
   powers?: Powers;
   army?: ArmyRules;
   detachments: Detachment[];

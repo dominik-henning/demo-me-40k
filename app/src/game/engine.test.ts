@@ -417,10 +417,28 @@ test('Custodes gegen Chaos Knights: Rundenbeginn-Schritt und Armeeregeln stören
     assert.equal(refreshHint(s, 'teal'), '', 'erst nach dem Rundenbeginn');
     s = next(s);
     assert.equal(currentStep(s)!.id, 'cmd-shock');
-    assert.deepEqual(roundCpSides(s), ['teal']);
+    assert.deepEqual([...roundCpSides(s)].sort(), ['red', 'teal']);
     while (s.turn !== 'teal') s = advance(s);
     assert.match(refreshHint(toStep(s, 'cmd-shock'), 'teal'), /bereit/);
     assert.deepEqual(Object.keys(ruleTrace(s, 'teal')).length, 6);
     assert.deepEqual(ruleTrace(s, 'red'), {});
   }
+});
+
+test('Strategic Commander: gleiche Frage wie beim Aquila Commander, schon im Rundenbeginn-Schritt', () => {
+  let s = toPhase(vsKnights('lords'), 'command');
+  assert.equal(currentStep(s)!.id, 'rd-opp');
+  assert.deepEqual(roundCpSides(s), ['red']);
+  const cp = s.sides.red.cp;
+  assert.deepEqual(roundCpSides(next(s)), ['red'], 'bleibt bis zur Antwort stehen');
+  s = reduce(s, { type: 'roundCp', side: 'red', yes: true });
+  assert.equal(s.sides.red.cp, cp + 1);
+  assert.equal(currentStep(s)!.id, 'rd-opp', 'Antwort verschiebt die Schritte nicht');
+  assert.match(s.log, /Strategic Commander/);
+  while (s.round < 2) s = advance(s);
+  assert.deepEqual(roundCpSides(s), ['red']);
+  s = reduce(s, { type: 'roundCp', side: 'red', yes: false });
+  while (s.round < 3) s = advance(s);
+  assert.deepEqual(roundCpSides(s), []);
+  assert.equal(currentStep(s)!.round, true, 'Rundenbeginn bleibt für Harbingers of Dread');
 });

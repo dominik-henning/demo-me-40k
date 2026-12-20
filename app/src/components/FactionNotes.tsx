@@ -1,6 +1,7 @@
 import { getFaction } from '../factions';
 import type { RuleNote } from '../factions/types';
 import { factionNotes, powerOptions } from '../game/engine';
+import { RoundCp } from './ArmyRules';
 import { other, type Action, type GameState, type Side } from '../game/types';
 
 const List = ({ title, notes }: { title: string; notes: RuleNote[] }) => !notes.length ? null : (
@@ -30,6 +31,7 @@ export function RoundStart({ game, side, dispatch }: { game: GameState; side: Si
   const P = f.powers;
   return (
     <>
+      <RoundCp game={game} sides={[side]} dispatch={dispatch} />
       {P && mode !== 'none' && (
         <>
           <h4>{P.title}</h4>
@@ -47,12 +49,6 @@ export function RoundStart({ game, side, dispatch }: { game: GameState; side: Si
               </button>
             ))}
           </div>
-        </>
-      )}
-      {f.roundStart && (
-        <>
-          <p>{f.roundStart}</p>
-          <div className="acts"><button className="btn" onClick={() => dispatch({ type: 'adjust', side, key: 'cp', delta: 1 })}>+1 CP eintragen</button></div>
         </>
       )}
     </>
